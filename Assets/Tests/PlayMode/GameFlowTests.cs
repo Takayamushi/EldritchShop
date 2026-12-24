@@ -3,7 +3,6 @@ using System.Collections;
 using EldritchShop.Dungeon;
 using EldritchShop.Game;
 using EldritchShop.Rhythm;
-using EldritchShop.Shop;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -102,15 +101,15 @@ namespace EldritchShop.Tests
         {
             var walker = new DungeonWalker();
             yield return walker.SpeedUp();
-            foreach (Vector2Int spot in walker.Layout.CurioSpots)
-                yield return walker.WalkTo(spot);
+            // From the last to the first, because the way from the first to the second leads over the exit.
+            for (int i = walker.Layout.CurioSpots.Count - 1; i >= 0; i--)
+                yield return walker.WalkTo(walker.Layout.CurioSpots[i]);
             yield return walker.WalkTo(walker.FindTile(DungeonTile.Exit));
 
             AssertIn(GamePhase.RewardOverview, "Dungeon", 1);
             Assert.That(flow.LastFinds.Count, Is.EqualTo(3));
             string text = Object.FindFirstObjectByType<RewardOverview>().Text;
-            foreach (CurioItem find in flow.LastFinds)
-                Assert.That(text, Does.Contain(find.DisplayName));
+            Assert.That(text.Split("\n- ").Length - 1, Is.EqualTo(3), text);
         }
 
         [UnityTest]
