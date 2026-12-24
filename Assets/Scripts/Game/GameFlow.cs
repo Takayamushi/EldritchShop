@@ -20,11 +20,13 @@ namespace EldritchShop.Game
         [SerializeField] private ShopDayData day;
         [SerializeField] private MoneyData money;
         [SerializeField] private HagglingData haggling;
+        [SerializeField] private CurioCatalog catalog;
 
         private readonly List<CurioItem> lastFinds = new List<CurioItem>();
         private CustomerData[] customersOfDay;
         private string loadedScene;
         private bool isDayTest;
+        private bool isContinued;
         private DungeonRun run;
 
         public DayNightCycle Cycle { get; } = new DayNightCycle();
@@ -60,6 +62,9 @@ namespace EldritchShop.Game
 
         public event Action RequestHeard;
 
+        /// <summary>Raised after the game was saved, which happens as each day and each night begins.</summary>
+        public event Action Saved;
+
         /// <summary>Raised in place of the night while only the day is tested.</summary>
         public event Action DayTestEnded;
 
@@ -71,6 +76,7 @@ namespace EldritchShop.Game
             customersOfDay = day.CustomersOfDay();
             Hours = day.CreateHours();
             Cycle.PhaseChanged += StartDayIn;
+            Cycle.PhaseChanged += SaveAtStartOf;
             Cycle.PhaseChanged += ShowSceneFor;
             Wallet.Earn(money.StartingCoins);
             Identification = new Identification(Storage, Wallet, money.IdentificationFee);
@@ -83,7 +89,26 @@ namespace EldritchShop.Game
             }
         }
 
-        private void Start() => ShowSceneFor(Cycle.Phase);
+        private void Start()
+        {
+            // The first day of a new game begins without a change of phase.
+            if (!isContinued && !isDayTest)
+                Save();
+            ShowSceneFor(Cycle.Phase);
+        }
+
+        /// <summary>
+        /// Takes up a saved game in place of the new one. Call this right after a new game has been activated.
+        /// </summary>
+        public void Continue(SavedGame saved)
+        {
+            isContinued = true;
+            saved.Restore(Wallet, Storage, catalog, CreateItem);
+            Cycle.Resume(saved.day, saved.isNight);
+        }
+
+        /// <summary>The saved game that can be continued, or null.</summary>
+        public SavedGame ReadSave() => SaveFile.Read(catalog);
 
         /// <summary>
         /// Goes on to the second morning, as if the player had brought curios back from the first night.
@@ -192,6 +217,18 @@ namespace EldritchShop.Game
                 return;
             Hours.StartDay();
             Sales.StartDay();
+        }
+
+        private void SaveAtStartOf(GamePhase phase)
+        {
+            if (!isDayTest && (phase == GamePhase.Preparation || phase == GamePhase.Exploration))
+                Save();
+        }
+
+        private void Save()
+        {
+            if (SaveFile.Write(SavedGame.Capture(Cycle, Wallet, Storage, catalog)))
+                Saved?.Invoke();
         }
 
         private void ShowSceneFor(GamePhase phase)

@@ -50,6 +50,20 @@ namespace EldritchShop.Game
             StartDay();
         }
 
+        /// <summary>
+        /// Takes up a saved game at the start of a day, or of the night after it.
+        /// Only for a new cycle. It raises no event.
+        /// </summary>
+        public void Resume(int dayNumber, bool isNight)
+        {
+            if (Phase != GamePhase.Preparation || DayNumber != 1)
+                throw new InvalidOperationException("Only a new game can take up a saved one.");
+            if (dayNumber < 1)
+                throw new ArgumentOutOfRangeException(nameof(dayNumber));
+            DayNumber = dayNumber;
+            Phase = isNight ? GamePhase.Exploration : GamePhase.Preparation;
+        }
+
         public void OpenShop() => Move(GamePhase.Preparation, GamePhase.OpenShop);
 
         public void ReceiveCustomer()

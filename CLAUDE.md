@@ -15,6 +15,7 @@ Paths below are under `Assets/Scripts` unless they say otherwise.
 - `ShopDay`: the shop scene from morning to the bedroom, with offering and haggling; `ShopDayData`: its customers, hours and texts
 - `ShopHours`: time of day, halts when a customer arrives; `DayBar`: shows the time left
 - `DaySales`, `DaySummary`: what was sold; `RewardOverview`: finds, after the night
+- Saving, as each day and night begins: `SavedGame` (what is kept), `SaveFile` (the file), `CurioCatalog` (curio ids, asset in `Assets/Save`)
 - `PhasePanel`: placeholder phase name and night key
 
 ## Shop (`Shop/`)
@@ -44,6 +45,7 @@ Paths below are under `Assets/Scripts` unless they say otherwise.
 
 ## Editor tools (`Assets/Editor`)
 - Game Data window: `GameDataWindow`, `GameDataPage` (its pages), `MapDraft` (undo for map text)
+- `CurioCatalogUpdater`: keeps the curio catalog listing every curio
 - Toolbar pull request widget: `PullRequestToolbar`, `GitCheckout`, `PullRequest`
 
 ## Tests (`Assets/Tests`)

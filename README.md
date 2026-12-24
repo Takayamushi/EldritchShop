@@ -44,6 +44,7 @@ Unity.exe -batchmode -projectPath . -runTests -testPlatform EditMode -testCatego
 | Identifying, pricing or shelves | Curios |
 | A customer, a conversation or haggling | Customers |
 | Phases of the day and night | GameFlow, Shop, Menu |
+| Saving and continuing | GameFlow, Menu |
 | The main menu or a tester | Menu |
 | The Game Data window | GameData |
 | The toolbar widget | EditorTools |

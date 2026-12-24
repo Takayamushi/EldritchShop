@@ -28,6 +28,13 @@ namespace EldritchShop.Shop
 
         public void Identify() => IsIdentified = true;
 
+        /// <summary>Takes up what a saved game holds. The price stays within today's highest price.</summary>
+        public void Restore(bool isIdentified, int price)
+        {
+            IsIdentified = isIdentified;
+            Price = Math.Max(1, Math.Min(highestPrice, price));
+        }
+
         /// <summary>Goes to the next multiple of the price step, so that prices stay round.</summary>
         public void RaisePrice() => Price = Math.Min(highestPrice, (Price / priceStep + 1) * priceStep);
 
