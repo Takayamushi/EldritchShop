@@ -12,6 +12,9 @@ namespace EldritchShop.Dungeon
         private const float BodySize = 0.7f;
         private const float AnimationSeconds = 0.2f;
 
+        // Above the enemies and their eyes.
+        private const int SortingOrder = 12;
+
         private static readonly Color BodyColor = new Color(1f, 0.9f, 0.72f);
         private static readonly Color MovedColor = new Color(0.4f, 1f, 0.5f);
         private static readonly Color MissedColor = new Color(1f, 0.15f, 0.15f);
@@ -31,7 +34,7 @@ namespace EldritchShop.Dungeon
         private void Awake()
         {
             body = PlaceholderSprite.Create("Body", transform, Vector2.zero, new Vector2(BodySize, BodySize),
-                BodyColor, 10);
+                BodyColor, SortingOrder);
 
             source = gameObject.AddComponent<AudioSource>();
             source.playOnAwake = false;

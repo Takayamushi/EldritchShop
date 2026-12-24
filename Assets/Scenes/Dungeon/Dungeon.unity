@@ -444,6 +444,7 @@ GameObject:
   - component: {fileID: 1100002}
   - component: {fileID: 1100003}
   - component: {fileID: 1100004}
+  - component: {fileID: 1100005}
   m_Layer: 0
   m_Name: Dungeon
   m_TagString: Untagged
@@ -484,6 +485,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: da9a9527b579fde146154abec5e856af, type: 2}
   - {fileID: 11400000, guid: cdbb2657ba87bf2c8226b1d7574db388, type: 2}
   - {fileID: 11400000, guid: d2e989ecdcfde1c0902df2b046dac763, type: 2}
+  enemyRoutes:
+  - LLLLRRRR
+  - 
 --- !u!114 &1100003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -517,6 +521,22 @@ MonoBehaviour:
   movement: {fileID: 1200002}
   health: {fileID: 1200004}
   clock: {fileID: 1000002}
+--- !u!114 &1100005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1100000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80755e95807d44c4b99fad69a2d46363, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  map: {fileID: 1100002}
+  movement: {fileID: 1200002}
+  clock: {fileID: 1000002}
+  volume: 0.5
 --- !u!1 &1200000
 GameObject:
   m_ObjectHideFlags: 0

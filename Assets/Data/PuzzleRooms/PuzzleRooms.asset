@@ -25,3 +25,11 @@ MonoBehaviour:
     scene: Dungeon
     room: {x: 2, y: 2}
     entrance: {x: 5, y: 0}
+  - displayName: Enemy on a route
+    scene: Dungeon
+    room: {x: 1, y: 1}
+    entrance: {x: 5, y: 0}
+  - displayName: Enemy that follows
+    scene: Dungeon
+    room: {x: 2, y: 1}
+    entrance: {x: 0, y: 3}

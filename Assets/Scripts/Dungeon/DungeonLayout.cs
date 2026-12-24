@@ -9,6 +9,10 @@ namespace EldritchShop.Dungeon
         Wall,
         Floor,
         Hazard,
+
+        /// <summary>An enemy is weak while it stands here.</summary>
+        WeakSpot,
+
         Exit
     }
 
@@ -17,7 +21,7 @@ namespace EldritchShop.Dungeon
     /// The map is divided into rooms of one size, and two rooms are connected where both have an opening
     /// in the wall between them.
     /// <para>
-    /// '#' is a wall, '.' floor, '^' a hazard, 'X' the exit, 'P' where the player starts,
+    /// '#' is a wall, '.' floor, '^' a hazard, '+' a weak spot, 'X' the exit, 'P' where the player starts,
     /// 'E' where an enemy starts and 'C' a spot for a curio. A block of only walls is not a room.
     /// </para>
     /// </summary>
@@ -149,6 +153,9 @@ namespace EldritchShop.Dungeon
                     break;
                 case '^':
                     tiles[cell.x, cell.y] = DungeonTile.Hazard;
+                    break;
+                case '+':
+                    tiles[cell.x, cell.y] = DungeonTile.WeakSpot;
                     break;
                 case 'X':
                     tiles[cell.x, cell.y] = DungeonTile.Exit;
