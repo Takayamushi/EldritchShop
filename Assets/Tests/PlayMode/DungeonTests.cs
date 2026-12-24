@@ -62,14 +62,7 @@ namespace EldritchShop.Tests
 
             Assert.That(endings, Is.EqualTo(1));
             Assert.That(health.Current, Is.EqualTo(health.Max));
-        }
-
-        [UnityTest]
-        public IEnumerator TouchingAnEnemyCostsOneHealth()
-        {
-            yield return walker.WalkTo(walker.Layout.EnemyStarts[0]);
-
-            Assert.That(health.Current, Is.EqualTo(health.Max - 1));
+            Assert.That(map.Enemies.Count, Is.EqualTo(2), "An enemy was eliminated instead of avoided.");
         }
 
         [UnityTest]

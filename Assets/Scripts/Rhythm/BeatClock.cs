@@ -24,9 +24,13 @@ namespace EldritchShop.Rhythm
         private double dspMinusRealtime;
         private double lastRealtime;
         private int lastAnnouncedBeat;
+        private int lastAnnouncedMiddle;
 
         /// <summary>Raised on the frame each beat is reached.</summary>
         public event Action<int> BeatReached;
+
+        /// <summary>Raised halfway from a beat to the next, with the number of the beat before.</summary>
+        public event Action<int> MiddleReached;
 
         /// <summary>Raised when a track starts, or restarts with another BPM.</summary>
         public event Action Started;
@@ -64,6 +68,7 @@ namespace EldritchShop.Rhythm
             lastRealtime = Time.realtimeSinceStartupAsDouble;
             dspMinusRealtime = AudioSettings.dspTime - lastRealtime;
             lastAnnouncedBeat = -1;
+            lastAnnouncedMiddle = -1;
 
             source.Stop();
             source.clip = clip;
@@ -106,7 +111,18 @@ namespace EldritchShop.Rhythm
 
             SyncToAudio();
 
-            int beat = (int)Math.Floor(CurrentBeat);
+            double currentBeat = CurrentBeat;
+
+            // First, because a slow frame can reach both at once.
+            int middle = (int)Math.Floor(currentBeat - 0.5);
+            if (middle != lastAnnouncedMiddle)
+            {
+                lastAnnouncedMiddle = middle;
+                if (middle >= 0)
+                    MiddleReached?.Invoke(middle);
+            }
+
+            int beat = (int)Math.Floor(currentBeat);
             if (beat == lastAnnouncedBeat)
                 return;
 

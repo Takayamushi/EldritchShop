@@ -45,24 +45,29 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
-        public IEnumerator EachRoomCanBeSolvedAndLeftToReturnToTheSelector()
+        public IEnumerator EachRoomCanBeLeftToReturnToTheSelector()
         {
             menu.Choose(RoomTester);
             string[] options = menu.Options.ToArray();
-            Assert.That(options.Length, Is.EqualTo(4), "Three rooms and the way back.");
+            Assert.That(options.Length, Is.EqualTo(6), "Three puzzles, two enemies and the way back.");
 
             for (int i = 0; i < options.Length - 1; i++)
             {
                 yield return PlayRoom(i);
                 var walker = new DungeonWalker();
+                Vector2Int room = walker.Layout.RoomOf(walker.Player.Cell);
                 RoomPuzzle puzzle = walker.UnsolvedPuzzle();
-                Assert.That(puzzle, Is.Not.Null, $"{options[i]} does not start in a puzzle room.");
+                Assert.That(puzzle != null || RoomsWithEnemies().Contains(room),
+                    $"{options[i]} does not start in a room with a puzzle or an enemy.");
                 Assert.That(walker.Layout.IsDoor(walker.Player.Cell), $"{options[i]} does not start at a door.");
-                Assert.That(Object.FindFirstObjectByType<DungeonCamera>().Room, Is.EqualTo(puzzle.Room));
+                Assert.That(Object.FindFirstObjectByType<DungeonCamera>().Room, Is.EqualTo(room));
 
                 yield return walker.SpeedUp();
-                yield return walker.Solve(puzzle);
-                Assert.That(tester.IsPlaying, Is.True, "Solving alone does not end the test of a room.");
+                if (puzzle != null)
+                {
+                    yield return walker.Solve(puzzle);
+                    Assert.That(tester.IsPlaying, Is.True, "Solving alone does not end the test of a room.");
+                }
 
                 yield return walker.LeaveRoom();
                 yield return WaitForSelector();
@@ -72,14 +77,14 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
-        public IEnumerator TheSelectorListsEveryPuzzleRoomOfTheDungeon()
+        public IEnumerator TheSelectorListsEveryRoomWithAPuzzleOrAnEnemy()
         {
             menu.Choose(RoomTester);
             int listed = menu.Options.Count - 1;
             yield return PlayRoom(0);
 
             RoomPuzzle[] puzzles = Object.FindObjectsByType<RoomPuzzle>(FindObjectsSortMode.None);
-            Assert.That(listed, Is.EqualTo(puzzles.Length));
+            Assert.That(listed, Is.EqualTo(puzzles.Length + RoomsWithEnemies().Length));
         }
 
         [UnityTest]
@@ -138,6 +143,12 @@ namespace EldritchShop.Tests
             flow = Object.FindFirstObjectByType<GameFlow>();
             Assert.That(flow.Cycle.DayNumber, Is.EqualTo(1));
             Assert.That(flow.LastFinds, Is.Empty);
+        }
+
+        private static Vector2Int[] RoomsWithEnemies()
+        {
+            var map = Object.FindFirstObjectByType<DungeonMap>();
+            return map.Enemies.Select(enemy => map.Layout.RoomOf(enemy.Cell)).Distinct().ToArray();
         }
 
         private IEnumerator PlayRoom(int room)
