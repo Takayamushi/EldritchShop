@@ -5,6 +5,7 @@ using System.Linq;
 using EldritchShop.Game;
 using EldritchShop.Shop;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -24,6 +25,8 @@ namespace EldritchShop.Tests
         private ShopSelection selection;
         private ShopDay day;
         private FallingAsleep fallingAsleep;
+        private CurioPanel panel;
+        private PlaceholderMenu panelMenu;
         private float timeScale;
         private InputSettings.BackgroundBehavior backgroundBehavior;
         private InputSettings.EditorInputBehaviorInPlayMode editorInputBehavior;
@@ -174,17 +177,127 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
-        public IEnumerator ChoosingAShelfDoesNothing()
+        public IEnumerator ChoosingAnEmptyShelfDoesNothing()
         {
             EnterShop();
 
-            selection.Select(shop.Spots.First(spot => spot.Kind == ShopSpotKind.Shelf));
+            selection.Select(shop.Spots.First(spot => spot.Kind == ShopSpotKind.Shelf && spot.Curio == null));
             selection.Choose();
             yield return WaitFrames(3);
 
             Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.Preparation));
             Assert.That(selection.enabled, Is.True);
+            Assert.That(panel.IsOpen, Is.False);
             Assert.That(fallingAsleep.Line, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator ChoosingACurioOnAShelfOpensItsText()
+        {
+            EnterShop();
+            CurioItem curio = flow.Storage.Shelved[0];
+
+            LookAt(curio);
+
+            Assert.That(panel.IsOpen, Is.True);
+            Assert.That(panel.Text, Does.Contain(curio.Data.Description));
+            Assert.That(panel.Text, Does.Contain(curio.Data.OriginHint));
+            Assert.That(selection.enabled, Is.False);
+            Assert.That(panelMenu.Options, Is.EqualTo(new[] { "Put it back" }));
+
+            panelMenu.Choose(0);
+
+            Assert.That(panel.IsOpen, Is.False);
+            Assert.That(selection.enabled, Is.True);
+            Assert.That(selection.Current.Curio, Is.SameAs(curio));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator AnUnidentifiedCurioGivesNothingAway()
+        {
+            EnterShop();
+            CurioItem find = BringHome("CrackedAsson")[0];
+            string[] secrets = { find.Data.DisplayName, find.Data.Description, find.Data.OriginHint };
+
+            selection.Select(SpotOf(find));
+            foreach (string secret in secrets)
+                Assert.That(day.Text, Does.Not.Contain(secret));
+
+            selection.Choose();
+
+            Assert.That(panel.IsOpen, Is.True);
+            foreach (string secret in secrets)
+            {
+                Assert.That(panel.Text, Does.Not.Contain(secret));
+                Assert.That(day.Text, Does.Not.Contain(secret));
+                foreach (string option in panelMenu.Options)
+                    Assert.That(option, Does.Not.Contain(secret));
+            }
+
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator TheStartingCoinsIdentifyEveryCurioOfTheFirstNight()
+        {
+            EnterShop();
+            CurioItem[] finds = BringHome("HearthKeepersSpoon", "LeshysMossCharm", "CrackedAsson");
+
+            foreach (CurioItem find in finds)
+            {
+                LookAt(find);
+                int coins = flow.Wallet.Coins;
+
+                panelMenu.Choose(0);
+
+                Assert.That(find.IsIdentified, Is.True);
+                Assert.That(flow.Wallet.Coins, Is.EqualTo(coins - flow.Identification.Fee));
+                Assert.That(panel.IsOpen, Is.True);
+                Assert.That(panel.Text, Does.Contain(find.Data.Description));
+
+                // Only the way back is left.
+                panelMenu.Choose(0);
+                Assert.That(panel.IsOpen, Is.False);
+                Assert.That(selection.Current.Kind, Is.EqualTo(ShopSpotKind.Curio));
+                Assert.That(selection.Current.Curio, Is.SameAs(find));
+                Assert.That(day.Text, Is.EqualTo(find.Data.DisplayName));
+                yield return null;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WithoutCoinsButWithSomethingToSellNothingCanBeIdentified()
+        {
+            EnterShop();
+            CurioItem find = BringHome("CrackedAsson")[0];
+            flow.Wallet.Pay(flow.Wallet.Coins);
+
+            LookAt(find);
+
+            Assert.That(panel.IsOpen, Is.True);
+            Assert.That(panelMenu.Options, Is.EqualTo(new[] { "Put it back" }));
+            Assert.That(find.IsIdentified, Is.False);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator NothingCanBeIdentifiedOnceTheShopIsOpen()
+        {
+            EnterShop();
+            CurioItem find = BringHome("CrackedAsson")[0];
+            selection.Choose();
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.OpenShop));
+            int coins = flow.Wallet.Coins;
+
+            LookAt(find);
+
+            Assert.That(panel.IsOpen, Is.True);
+            Assert.That(panelMenu.Options, Is.EqualTo(new[] { "Put it back" }));
+            panelMenu.Choose(0);
+            Assert.That(find.IsIdentified, Is.False);
+            Assert.That(flow.Wallet.Coins, Is.EqualTo(coins));
+            yield return null;
         }
 
         [UnityTest]
@@ -257,15 +370,8 @@ namespace EldritchShop.Tests
         [UnityTest]
         public IEnumerator AGamepadAndAMouseCanUseTheShop()
         {
-            // Tests run in batch mode, where the game never has the focus.
-            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-            InputSystem.settings.editorInputBehaviorInPlayMode =
-                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             EnterShop();
-            var gamepad = InputSystem.AddDevice<Gamepad>();
-            devices.Add(gamepad);
-            var mouse = InputSystem.AddDevice<Mouse>();
-            devices.Add(mouse);
+            (Gamepad gamepad, Mouse mouse) = AddAGamepadAndAMouse();
             yield return WaitFrames(2);
 
             // Nothing lies above the counter.
@@ -301,6 +407,48 @@ namespace EldritchShop.Tests
             yield return Send(mouse, MouseAt(shop.Counter.Area.center));
         }
 
+        [UnityTest]
+        public IEnumerator AGamepadAndAMouseCanLookAtACurio()
+        {
+            EnterShop();
+            (Gamepad gamepad, Mouse mouse) = AddAGamepadAndAMouse();
+            yield return WaitFrames(2);
+            CurioItem find = BringHome("CrackedAsson")[0];
+            selection.Select(SpotOf(find));
+
+            // The press that opens the panel does not identify the curio as well.
+            yield return Send(gamepad, new GamepadState(GamepadButton.South));
+            Assert.That(panel.IsOpen, Is.True);
+            Assert.That(find.IsIdentified, Is.False);
+            yield return Send(gamepad, new GamepadState());
+
+            yield return Send(gamepad, new GamepadState(GamepadButton.South));
+            Assert.That(find.IsIdentified, Is.True);
+            Assert.That(panel.IsOpen, Is.True);
+            yield return Send(gamepad, new GamepadState());
+
+            yield return Send(gamepad, new GamepadState(GamepadButton.East));
+            yield return WaitFrames(3);
+            Assert.That(panel.IsOpen, Is.False);
+            Assert.That(selection.enabled, Is.True);
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.Preparation));
+            yield return Send(gamepad, new GamepadState());
+
+            Vector2 curio = SpotOf(find).Area.center;
+            yield return Send(mouse, MouseAt(curio));
+            yield return Send(mouse, MouseAt(curio).WithButton(MouseButton.Left));
+            Assert.That(panel.IsOpen, Is.True);
+            yield return Send(mouse, MouseAt(curio));
+
+            // The press that closes the panel does not open it again.
+            yield return Send(gamepad, new GamepadState(GamepadButton.South));
+            yield return WaitFrames(3);
+            Assert.That(panel.IsOpen, Is.False);
+            Assert.That(selection.enabled, Is.True);
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.Preparation));
+            yield return Send(gamepad, new GamepadState());
+        }
+
         /// <summary>Finds the objects of the shop, where a new game starts.</summary>
         private void EnterShop()
         {
@@ -310,6 +458,43 @@ namespace EldritchShop.Tests
             day = Object.FindFirstObjectByType<ShopDay>();
             fallingAsleep = Object.FindFirstObjectByType<FallingAsleep>();
             bedroom = Object.FindFirstObjectByType<BedroomView>(FindObjectsInactive.Include);
+            panel = Object.FindFirstObjectByType<CurioPanel>();
+            panelMenu = panel.GetComponent<PlaceholderMenu>();
+        }
+
+        /// <summary>Adds unidentified curios to the storage, and lays them out as after a night.</summary>
+        private CurioItem[] BringHome(params string[] assetNames)
+        {
+            CurioItem[] finds = assetNames
+                .Select(assetName => new CurioItem(
+                    AssetDatabase.LoadAssetAtPath<CurioData>($"Assets/Data/Curios/{assetName}.asset")))
+                .ToArray();
+            foreach (CurioItem find in finds)
+                flow.Storage.Add(find);
+            shop.ShowCurios(flow.Storage.Shelved, flow.Storage.Unshelved);
+            selection.Use(shop.Spots, shop.Counter);
+            return finds;
+        }
+
+        private ShopSpot SpotOf(CurioItem curio) => shop.Spots.First(spot => spot.Curio == curio);
+
+        private void LookAt(CurioItem curio)
+        {
+            selection.Select(SpotOf(curio));
+            selection.Choose();
+        }
+
+        private (Gamepad, Mouse) AddAGamepadAndAMouse()
+        {
+            // Tests run in batch mode, where the game never has the focus.
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var gamepad = InputSystem.AddDevice<Gamepad>();
+            devices.Add(gamepad);
+            var mouse = InputSystem.AddDevice<Mouse>();
+            devices.Add(mouse);
+            return (gamepad, mouse);
         }
 
         /// <summary>Waits, after closing, until the player can select the bed.</summary>
