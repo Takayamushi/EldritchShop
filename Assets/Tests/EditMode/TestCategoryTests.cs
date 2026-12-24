@@ -8,13 +8,13 @@ using NUnit.Framework.Interfaces;
 namespace EldritchShop.Tests
 {
     /// <summary>Keeps every test in one category, so that running the categories of a change misses none.</summary>
-    [Category("EditorTools", "Video")]
+    [Category("EditorTools")]
     public sealed class TestCategoryTests
     {
         private static readonly string[] Categories =
         {
             "Rhythm", "Dungeon", "Puzzles", "Enemies", "Shop", "Curios", "Customers", "GameFlow", "Menu", "GameData",
-            "EditorTools"
+            "EditorTools", "Video"
         };
 
         [Test]
