@@ -13,6 +13,11 @@ namespace EldritchShop
     public sealed class PlaceholderMenu : MonoBehaviour
     {
         private const float NavigateThreshold = 0.5f;
+        private const int NoOption = -1;
+
+        // An option that is adjusted keeps changing while the direction is held.
+        private const float SecondsBeforeRepeat = 0.4f;
+        private const float SecondsBetweenRepeats = 0.08f;
 
         // Parts of the height of the screen.
         private const float TitleHeight = 0.09f;
@@ -36,11 +41,20 @@ namespace EldritchShop
         private InputAction click;
         private Vector2 lastPointer;
         private bool isNavigating;
+        private bool isAdjusting;
+        private float nextAdjustment;
+        private int adjustable = NoOption;
         private int shownFrame;
         private GUIStyle style;
 
         /// <summary>The number of the option, counted from 0.</summary>
         public event Action<int> Chosen;
+
+        /// <summary>
+        /// The adjustable option goes one step up (1) or down (-1): with left and right,
+        /// or with a click on its left or right half.
+        /// </summary>
+        public event Action<int> Adjusted;
 
         public event Action Cancelled;
 
@@ -69,32 +83,43 @@ namespace EldritchShop
             // An input that led here, or that is still held, is not meant for the menu.
             shownFrame = Time.frameCount;
             isNavigating = true;
+            isAdjusting = true;
+            nextAdjustment = float.PositiveInfinity;
             lastPointer = point.ReadValue<Vector2>();
         }
 
         /// <param name="newText">Stands between the title and the options, on a darkened screen. Can be left out.</param>
-        public void Show(string newTitle, IEnumerable<string> newOptions, int selected = 0, string newText = "")
+        /// <param name="newAdjustable">The number of an option that holds a value to adjust, or -1 for none.</param>
+        public void Show(string newTitle, IEnumerable<string> newOptions, int selected = 0, string newText = "",
+            int newAdjustable = NoOption)
         {
             title = newTitle;
             text = newText;
             options.Clear();
             options.AddRange(newOptions);
             Selected = selected;
+            adjustable = newAdjustable;
             enabled = true;
         }
 
         public void Choose(int option) => Chosen?.Invoke(option);
+
+        /// <param name="step">1 for up, -1 for down.</param>
+        public void Adjust(int step) => Adjusted?.Invoke(step);
 
         private void Update()
         {
             if (Time.frameCount == shownFrame)
                 return;
 
-            float vertical = navigate.ReadValue<Vector2>().y;
+            Vector2 direction = navigate.ReadValue<Vector2>();
+            float vertical = direction.y;
             bool wasNavigating = isNavigating;
             isNavigating = Mathf.Abs(vertical) > NavigateThreshold;
             if (isNavigating && !wasNavigating)
                 Selected = (Selected + (vertical > 0f ? -1 : 1) + options.Count) % options.Count;
+
+            AdjustWith(direction);
 
             // A pointer that rests on an option leaves the selection to the other devices.
             Vector2 pointer = point.ReadValue<Vector2>();
@@ -105,10 +130,24 @@ namespace EldritchShop
 
             if (submit.WasPressedThisFrame())
                 Choose(Selected);
+            else if (click.WasPressedThisFrame() && pointedAt >= 0 && pointedAt == adjustable)
+                Adjust(pointer.x < Screen.width / 2f ? -1 : 1);
             else if (click.WasPressedThisFrame() && pointedAt >= 0)
                 Choose(pointedAt);
             else if (cancel.WasPressedThisFrame())
                 Cancelled?.Invoke();
+        }
+
+        private void AdjustWith(Vector2 direction)
+        {
+            bool wasAdjusting = isAdjusting;
+            isAdjusting = Mathf.Abs(direction.x) > NavigateThreshold && Mathf.Abs(direction.x) > Mathf.Abs(direction.y);
+            if (!isAdjusting || wasAdjusting && Time.unscaledTime < nextAdjustment)
+                return;
+
+            nextAdjustment = Time.unscaledTime + (wasAdjusting ? SecondsBetweenRepeats : SecondsBeforeRepeat);
+            if (Selected == adjustable)
+                Adjust(direction.x > 0f ? 1 : -1);
         }
 
         private void OnGUI()
@@ -135,8 +174,16 @@ namespace EldritchShop
             {
                 bool isSelected = i == Selected;
                 style.normal.textColor = isSelected ? SelectedColor : OptionColor;
-                GUI.Label(OptionRect(i), isSelected ? $">  {options[i]}  <" : options[i], style);
+                GUI.Label(OptionRect(i), LabelOf(i), style);
             }
+        }
+
+        private string LabelOf(int option)
+        {
+            // The arrows of an adjustable option point the ways it can go.
+            if (option == adjustable)
+                return $"<  {options[option]}  >";
+            return option == Selected ? $">  {options[option]}  <" : options[option];
         }
 
         private int OptionAt(Vector2 pointer)

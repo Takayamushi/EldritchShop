@@ -58,6 +58,7 @@ namespace EldritchShop.Shop
         private static readonly Color UnidentifiedColor = new Color(0.38f, 0.34f, 0.44f);
 
         // Curios go to the left and the right in turn, and to the height of the eyes first.
+        // There is one place for each shelf of the inventory.
         private static readonly (float X, int Level)[] ShelfOrder =
         {
             (-HalfWidth, 1), (HalfWidth, 1), (-HalfWidth, 2), (HalfWidth, 2), (-HalfWidth, 0), (HalfWidth, 0)
@@ -108,8 +109,8 @@ namespace EldritchShop.Shop
         public void SeeCustomerOut() => customer.Leave();
 
         /// <summary>Lays curios out on the shelves and the counter, in place of those that were there.</summary>
-        /// <param name="shelved">One for each shelf. Those that find no shelf are left out.</param>
-        public void ShowCurios(IReadOnlyList<CurioItem> shelved, IReadOnlyList<CurioItem> onCounter)
+        /// <param name="shelves">What stands on each shelf. Null for an empty one.</param>
+        public void ShowCurios(IReadOnlyList<CurioItem> shelves, IReadOnlyList<CurioItem> onCounter)
         {
             foreach (GameObject sprite in curioSprites)
                 Destroy(sprite);
@@ -117,8 +118,12 @@ namespace EldritchShop.Shop
             spots.Clear();
             spots.Add(Counter);
 
-            for (int i = 0; i < Mathf.Min(ShelfOrder.Length, shelved.Count); i++)
-                PutOnShelf(ShelfOrder[i].X, ShelfOrder[i].Level, shelved[i]);
+            for (int i = 0; i < shelves.Count; i++)
+            {
+                if (shelves[i] != null)
+                    PutOnShelf(ShelfOrder[i].X, ShelfOrder[i].Level, shelves[i]);
+            }
+
             LayOnCounter(onCounter);
         }
 
