@@ -8,6 +8,8 @@ Open `Assets/Scenes/Main.unity` and press Play. Main stays loaded and brings in 
 
 To add a curio or a customer, use *Assets > Create > Eldritch Shop* in `Assets/Data`. No code is needed.
 
+A dungeon is a text map in `Assets/Data/Dungeons`, one character for each tile. `DungeonLayout.cs` lists what each character means.
+
 ## Where things go
 
 | Path | Contents |
@@ -20,6 +22,7 @@ To add a curio or a customer, use *Assets > Create > Eldritch Shop* in `Assets/D
 | `Assets/Audio/Sfx` | Sound effects |
 | `Assets/Data/Curios` | Curio data |
 | `Assets/Data/Customers` | Customer data |
+| `Assets/Data/Dungeons` | Dungeon maps |
 | `Assets/Data/Tracks` | Track data |
 | `Assets/Data/Rhythm` | Rhythm data |
 | `Assets/Scenes/Dungeon` | Dungeon scenes |
