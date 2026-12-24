@@ -17,6 +17,10 @@ namespace EldritchShop.Tests
 {
     public sealed class ShopTests : SilentTests
     {
+        // The options of an identified curio on the counter, before the shop opens. The price comes first.
+        private const int PutUpForSale = 1;
+        private const int LeaveOnCounter = 2;
+
         private readonly List<CurioData> createdCurios = new List<CurioData>();
         private readonly List<InputDevice> devices = new List<InputDevice>();
         private GameFlow flow;
@@ -197,13 +201,15 @@ namespace EldritchShop.Tests
             Assert.That(panel.Text, Does.Contain(curio.Data.Description));
             Assert.That(panel.Text, Does.Contain(curio.Data.OriginHint));
             Assert.That(selection.enabled, Is.False);
-            Assert.That(panelMenu.Options, Is.EqualTo(new[] { "Put it back" }));
+            Assert.That(panelMenu.Options,
+                Is.EqualTo(new[] { "Price: 20 coins", "Leave it on the shelf", "Take it off the shelf" }));
 
-            panelMenu.Choose(0);
+            panelMenu.Choose(1);
 
             Assert.That(panel.IsOpen, Is.False);
             Assert.That(selection.enabled, Is.True);
             Assert.That(selection.Current.Curio, Is.SameAs(curio));
+            Assert.That(flow.Storage.IsShelved(curio), Is.True);
             yield return null;
         }
 
@@ -250,8 +256,7 @@ namespace EldritchShop.Tests
                 Assert.That(panel.IsOpen, Is.True);
                 Assert.That(panel.Text, Does.Contain(find.Data.Description));
 
-                // Only the way back is left.
-                panelMenu.Choose(0);
+                panelMenu.Choose(LeaveOnCounter);
                 Assert.That(panel.IsOpen, Is.False);
                 Assert.That(selection.Current.Kind, Is.EqualTo(ShopSpotKind.Curio));
                 Assert.That(selection.Current.Curio, Is.SameAs(find));
@@ -270,7 +275,7 @@ namespace EldritchShop.Tests
             LookAt(find);
 
             Assert.That(panel.IsOpen, Is.True);
-            Assert.That(panelMenu.Options, Is.EqualTo(new[] { "Put it back" }));
+            Assert.That(panelMenu.Options, Is.EqualTo(new[] { "Leave it on the counter" }));
             Assert.That(find.IsIdentified, Is.False);
             yield return null;
         }
@@ -287,7 +292,7 @@ namespace EldritchShop.Tests
             LookAt(find);
 
             Assert.That(panel.IsOpen, Is.True);
-            Assert.That(panelMenu.Options, Is.EqualTo(new[] { "Put it back" }));
+            Assert.That(panelMenu.Options, Is.EqualTo(new[] { "Leave it on the counter" }));
             panelMenu.Choose(0);
             Assert.That(find.IsIdentified, Is.False);
             Assert.That(flow.Wallet.Coins, Is.EqualTo(coins));
@@ -308,7 +313,8 @@ namespace EldritchShop.Tests
             {
                 Assert.That(curio.Area.yMin, Is.GreaterThan(opening.yMin), "A curio lies on the counter.");
                 selection.Select(curio);
-                Assert.That(day.Text, Is.EqualTo(curio.Curio.Data.DisplayName));
+                Assert.That(day.Text,
+                    Is.EqualTo($"{curio.Curio.Data.DisplayName}\nFor sale for {curio.Curio.Data.BasePrice} coins"));
             }
 
             yield return null;
@@ -320,7 +326,7 @@ namespace EldritchShop.Tests
             EnterShop();
 
             CurioItem[] finds = CreateCurios(3);
-            shop.ShowCurios(flow.Storage.Shelved, finds);
+            shop.ShowCurios(flow.Storage.Shelves, finds);
 
             ShopSpot[] onCounter = CurioSpots().Where(spot => spot.Area.yMax < shop.Counter.Area.yMin).ToArray();
             Assert.That(onCounter.Select(spot => spot.Curio), Is.EqualTo(finds));
@@ -433,12 +439,167 @@ namespace EldritchShop.Tests
             yield return Send(mouse, MouseAt(curio));
 
             // The press that closes the panel does not open it again.
+            yield return Send(gamepad, new GamepadState(GamepadButton.DpadDown));
+            yield return Send(gamepad, new GamepadState());
+            Assert.That(panelMenu.Selected, Is.EqualTo(LeaveOnCounter));
             yield return Send(gamepad, new GamepadState(GamepadButton.South));
             yield return WaitFrames(3);
             Assert.That(panel.IsOpen, Is.False);
             Assert.That(selection.enabled, Is.True);
             Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.Preparation));
             yield return Send(gamepad, new GamepadState());
+        }
+
+        [UnityTest]
+        public IEnumerator AnIdentifiedCurioIsPricedAndPutUpForSale()
+        {
+            EnterShop();
+            CurioItem find = BringHome("CrackedAsson")[0];
+            find.Identify();
+
+            LookAt(find);
+            Assert.That(panel.Text, Does.Contain($"{find.Data.BasePrice} coins"));
+            Assert.That(panelMenu.Options,
+                Is.EqualTo(new[] { "Price: 60 coins", "Put it up for sale", "Leave it on the counter" }));
+            Assert.That(panelMenu.Selected, Is.EqualTo(PutUpForSale));
+
+            panelMenu.Adjust(1);
+            panelMenu.Adjust(1);
+            panelMenu.Adjust(-1);
+            Assert.That(panelMenu.Options[0], Is.EqualTo("Price: 65 coins"));
+            Assert.That(panelMenu.Selected, Is.EqualTo(PutUpForSale), "Pricing changed the selected option.");
+            panelMenu.Choose(PutUpForSale);
+
+            Assert.That(panel.IsOpen, Is.False);
+            Assert.That(flow.Storage.Shelved, Does.Contain(find));
+            Assert.That(find.Price, Is.EqualTo(65));
+            Assert.That(selection.Current.Curio, Is.SameAs(find));
+            Assert.That(selection.Current.Area.yMin, Is.GreaterThan(shop.Counter.Area.yMin), "It is still on the counter.");
+            Assert.That(day.Text, Is.EqualTo("Cracked Asson\nFor sale for 65 coins"));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator ACurioTakenOffItsShelfLeavesTheOthersInPlace()
+        {
+            EnterShop();
+            CurioItem taken = flow.Storage.Shelved[0];
+            CurioItem other = flow.Storage.Shelved[1];
+            Rect place = SpotOf(taken).Area;
+            Rect otherPlace = SpotOf(other).Area;
+
+            LookAt(taken);
+            panelMenu.Choose(2);
+
+            Assert.That(flow.Storage.Unshelved, Is.EqualTo(new[] { taken }));
+            Assert.That(SpotOf(taken).Area.yMax, Is.LessThan(shop.Counter.Area.yMin), "It is not on the counter.");
+            Assert.That(SpotOf(other).Area, Is.EqualTo(otherPlace));
+            Assert.That(day.Text, Is.EqualTo(taken.Data.DisplayName));
+
+            LookAt(taken);
+            panelMenu.Choose(PutUpForSale);
+            Assert.That(SpotOf(taken).Area, Is.EqualTo(place));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator WithEveryShelfTakenNothingMoreGoesUpForSale()
+        {
+            EnterShop();
+            CurioItem[] finds = BringHome("CrackedAsson", "CrackedAsson", "CrackedAsson", "CrackedAsson", "CrackedAsson");
+            foreach (CurioItem find in finds)
+                find.Identify();
+            for (int i = 0; i < 4; i++)
+            {
+                LookAt(finds[i]);
+                panelMenu.Choose(PutUpForSale);
+            }
+
+            LookAt(finds[4]);
+
+            Assert.That(flow.Storage.Shelved.Count, Is.EqualTo(Inventory.ShelfCount));
+            Assert.That(panelMenu.Options, Is.EqualTo(new[] { "Price: 60 coins", "Leave it on the counter" }));
+            Assert.That(panel.Text, Does.Contain("Every shelf is taken"));
+            AssertNothingOverlaps(CurioSpots());
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator NothingIsPricedOrMovedOnceTheShopIsOpen()
+        {
+            EnterShop();
+            CurioItem shelved = flow.Storage.Shelved[0];
+            CurioItem find = BringHome("CrackedAsson")[0];
+            find.Identify();
+            selection.Choose();
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.OpenShop));
+
+            LookAt(shelved);
+            Assert.That(panelMenu.Options, Is.EqualTo(new[] { "Leave it on the shelf" }));
+            Assert.That(panel.Text, Does.Contain($"for sale for {shelved.Price}"));
+            panelMenu.Choose(0);
+
+            LookAt(find);
+            Assert.That(panelMenu.Options, Is.EqualTo(new[] { "Leave it on the counter" }));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator AGamepadAndAMouseCanSetAPrice()
+        {
+            EnterShop();
+            (Gamepad gamepad, Mouse mouse) = AddAGamepadAndAMouse();
+            yield return WaitFrames(2);
+            CurioItem curio = flow.Storage.Shelved[0];
+            LookAt(curio);
+            yield return WaitFrames(2);
+
+            // Left and right only count while the price is selected.
+            yield return Send(gamepad, new GamepadState(GamepadButton.DpadRight));
+            yield return Send(gamepad, new GamepadState());
+            Assert.That(curio.Price, Is.EqualTo(20));
+
+            yield return Send(gamepad, new GamepadState(GamepadButton.DpadUp));
+            yield return Send(gamepad, new GamepadState());
+            Assert.That(panelMenu.Selected, Is.Zero);
+            yield return Send(gamepad, new GamepadState(GamepadButton.DpadRight));
+            yield return Send(gamepad, new GamepadState());
+            Assert.That(curio.Price, Is.EqualTo(25));
+            yield return Send(gamepad, new GamepadState(GamepadButton.DpadLeft));
+            yield return Send(gamepad, new GamepadState());
+            Assert.That(curio.Price, Is.EqualTo(20));
+
+            // Holding the direction keeps going.
+            yield return Send(gamepad, new GamepadState(GamepadButton.DpadRight));
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Send(gamepad, new GamepadState());
+            Assert.That(curio.Price, Is.GreaterThan(30));
+
+            // Choosing the price itself neither changes it nor closes the panel.
+            int price = curio.Price;
+            yield return Send(gamepad, new GamepadState(GamepadButton.South));
+            yield return Send(gamepad, new GamepadState());
+            Assert.That(panel.IsOpen, Is.True);
+            Assert.That(curio.Price, Is.EqualTo(price));
+
+            // The price is the first option from the top.
+            yield return Send(gamepad, new GamepadState(GamepadButton.DpadDown));
+            yield return Send(gamepad, new GamepadState());
+            var right = new Vector2(0.6f * Screen.width, Screen.height);
+            while (panelMenu.Selected != 0)
+            {
+                right.y -= 0.03f * Screen.height;
+                Assert.That(right.y, Is.Positive, "The mouse did not find the price.");
+                yield return Send(mouse, new MouseState { position = right });
+            }
+
+            var left = new Vector2(0.4f * Screen.width, right.y);
+            yield return Send(mouse, new MouseState { position = right }.WithButton(MouseButton.Left));
+            yield return Send(mouse, new MouseState { position = right });
+            Assert.That(curio.Price, Is.EqualTo(price + 5));
+            yield return Send(mouse, new MouseState { position = left }.WithButton(MouseButton.Left));
+            yield return Send(mouse, new MouseState { position = left });
+            Assert.That(curio.Price, Is.EqualTo(price));
         }
 
         /// <summary>Finds the objects of the shop, where a new game starts.</summary>
@@ -463,7 +624,7 @@ namespace EldritchShop.Tests
                 .ToArray();
             foreach (CurioItem find in finds)
                 flow.Storage.Add(find);
-            shop.ShowCurios(flow.Storage.Shelved, flow.Storage.Unshelved);
+            shop.ShowCurios(flow.Storage.Shelves, flow.Storage.Unshelved);
             selection.Use(shop.Spots, shop.Counter);
             return finds;
         }
