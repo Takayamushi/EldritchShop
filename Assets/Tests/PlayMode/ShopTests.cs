@@ -21,6 +21,10 @@ namespace EldritchShop.Tests
         private const int PutUpForSale = 1;
         private const int LeaveOnCounter = 2;
 
+        // The options at the end of a conversation.
+        private const int LookAround = 0;
+        private const int SeeOut = 1;
+
         private readonly List<CurioData> createdCurios = new List<CurioData>();
         private readonly List<InputDevice> devices = new List<InputDevice>();
         private GameFlow flow;
@@ -36,6 +40,7 @@ namespace EldritchShop.Tests
         private ShopClock clock;
         private StreetView street;
         private DayBar bar;
+        private ConversationBox conversation;
         private float timeScale;
         private InputSettings.BackgroundBehavior backgroundBehavior;
         private InputSettings.EditorInputBehaviorInPlayMode editorInputBehavior;
@@ -128,7 +133,7 @@ namespace EldritchShop.Tests
                 AssertTheShopShows(GamePhase.CustomerInteraction);
                 Assert.That(flow.Cycle.CustomersToday, Is.EqualTo(customer));
 
-                selection.Choose();
+                SeeTheCustomerOut();
                 yield return null;
                 AssertTheShopShows(GamePhase.OpenShop);
             }
@@ -158,7 +163,7 @@ namespace EldritchShop.Tests
                 // Long enough for the next one to come, if this one did not hold up the day.
                 yield return new WaitForSeconds(DaySeconds);
                 Assert.That(flow.Cycle.CustomersToday, Is.EqualTo(i + 1));
-                selection.Choose();
+                SeeTheCustomerOut();
                 Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.OpenShop));
             }
 
@@ -187,7 +192,7 @@ namespace EldritchShop.Tests
             Assert.That(flow.Hours.Now, Is.EqualTo(arrival));
             Assert.That(clock.IsStopped, Is.True);
 
-            selection.Choose();
+            SeeTheCustomerOut();
             yield return WaitUntil(() => flow.Hours.Now > arrival, "Time did not go on.");
             Assert.That(clock.IsStopped, Is.False);
         }
@@ -228,10 +233,10 @@ namespace EldritchShop.Tests
             yield return null;
             Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.CustomerInteraction));
             Assert.That(shop.HasCustomer, Is.True);
+            Assert.That(conversation.IsOpen, Is.False);
 
             yield return WaitForTheCustomer();
-            Assert.That(day.Text, Is.EqualTo($"See {customer} out"));
-            selection.Choose();
+            SeeTheCustomerOut();
 
             Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.OpenShop));
             Assert.That(shop.HasCustomer, Is.False);
@@ -564,12 +569,23 @@ namespace EldritchShop.Tests
 
             flow.Advance();
             yield return WaitForTheCustomer();
-            yield return Send(mouse, MouseAt(shop.Counter.Area.center));
-            yield return Send(mouse, MouseAt(shop.Counter.Area.center).WithButton(MouseButton.Left));
+            yield return WaitFrames(2);
+            // A click anywhere goes on to the next line.
+            for (int line = 1; line < flow.CurrentRequest.Lines.Count; line++)
+            {
+                yield return Send(mouse, MouseAt(nothing).WithButton(MouseButton.Left));
+                yield return Send(mouse, MouseAt(nothing));
+                Assert.That(conversation.Text, Is.EqualTo(flow.CurrentRequest.Lines[line]));
+            }
+
+            Rect option = conversation.OptionOnScreen(SeeOut);
+            var onSeeOut = new Vector2(option.center.x, Screen.height - option.center.y);
+            yield return Send(mouse, new MouseState { position = onSeeOut });
+            yield return Send(mouse, new MouseState { position = onSeeOut }.WithButton(MouseButton.Left));
             Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.OpenShop));
             Assert.That(flow.Cycle.CustomersToday, Is.EqualTo(1));
             Assert.That(shop.HasCustomer, Is.False);
-            yield return Send(mouse, MouseAt(shop.Counter.Area.center));
+            yield return Send(mouse, new MouseState { position = onSeeOut });
         }
 
         [UnityTest]
@@ -838,6 +854,155 @@ namespace EldritchShop.Tests
             Assert.That(bar.enabled, Is.False, "The bar shows after closing.");
         }
 
+        [UnityTest]
+        public IEnumerator ACustomerSaysEveryLineBeforeThePlayerChooses()
+        {
+            EnterShop();
+            yield return MeetTheFirstCustomer();
+            CustomerData customer = flow.CurrentCustomer;
+            IReadOnlyList<string> lines = flow.CurrentRequest.Lines;
+
+            Assert.That(conversation.IsOpen, Is.True);
+            Assert.That(conversation.Speaker, Is.EqualTo(customer.DisplayName));
+            for (int i = 0; i < lines.Count; i++)
+            {
+                Assert.That(conversation.Text, Is.EqualTo(lines[i]));
+                Assert.That(conversation.IsAtLastLine, Is.EqualTo(i == lines.Count - 1));
+                Assert.That(selection.enabled, Is.False);
+                conversation.GoOn();
+            }
+
+            Assert.That(conversation.Text, Is.EqualTo(lines[lines.Count - 1]));
+            Assert.That(conversation.Options,
+                Is.EqualTo(new[] { "Look around the shop", $"See {customer.FirstName} out" }));
+            Assert.That(conversation.Selected, Is.EqualTo(LookAround));
+        }
+
+        [UnityTest]
+        public IEnumerator LookingAroundKeepsTheCustomerInTheShop()
+        {
+            EnterShop();
+            yield return MeetTheFirstCustomer();
+            string reminder = flow.CurrentRequest.Reminder;
+            Assert.That(flow.HeardRequest, Is.Empty);
+
+            HearTheCustomerOut();
+            conversation.Choose(LookAround);
+
+            Assert.That(conversation.IsOpen, Is.False);
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.CustomerInteraction));
+            Assert.That(selection.enabled, Is.True);
+            Assert.That(selection.Current, Is.SameAs(shop.Counter));
+            Assert.That(day.Text, Is.EqualTo($"Talk to {flow.CurrentCustomer.FirstName}"));
+            Assert.That(flow.HeardRequest, Is.EqualTo(reminder));
+            // The panel breaks a long line.
+            Assert.That(Object.FindFirstObjectByType<PhasePanel>().Text.Replace('\n', ' '), Does.Contain(reminder));
+        }
+
+        [UnityTest]
+        public IEnumerator TalkingAgainRepeatsOnlyTheLastLine()
+        {
+            EnterShop();
+            yield return MeetTheFirstCustomer();
+            HearTheCustomerOut();
+            conversation.Choose(LookAround);
+
+            selection.Choose();
+
+            Assert.That(conversation.IsOpen, Is.True);
+            Assert.That(conversation.Text, Is.EqualTo(flow.CurrentRequest.Reminder));
+            Assert.That(conversation.IsAtLastLine, Is.True);
+            Assert.That(conversation.Selected, Is.EqualTo(SeeOut));
+            Assert.That(selection.enabled, Is.False);
+
+            conversation.Choose(conversation.Selected);
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.OpenShop));
+            Assert.That(shop.HasCustomer, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator ACustomerWaitsForTheCurioPanelToCloseBeforeSpeaking()
+        {
+            EnterShop();
+            flow.Advance();
+            flow.Advance();
+            LookAt(flow.Storage.Shelved[0]);
+
+            yield return WaitForTheCustomer();
+            Assert.That(panel.IsOpen, Is.True);
+            Assert.That(conversation.IsOpen, Is.False);
+
+            panelMenu.Choose(0);
+            Assert.That(conversation.IsOpen, Is.True);
+            Assert.That(conversation.Text, Is.EqualTo(flow.CurrentRequest.Lines[0]));
+            Assert.That(selection.enabled, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator AGamepadCanHoldAConversation()
+        {
+            EnterShop();
+            (Gamepad gamepad, Mouse _) = AddAGamepadAndAMouse();
+            yield return MeetTheFirstCustomer();
+            yield return WaitFrames(2);
+
+            // Before the last line, there is nothing to choose between.
+            yield return Send(gamepad, new GamepadState(GamepadButton.DpadRight));
+            yield return Send(gamepad, new GamepadState());
+            Assert.That(conversation.Selected, Is.EqualTo(LookAround));
+
+            for (int line = 1; line < flow.CurrentRequest.Lines.Count; line++)
+            {
+                yield return Send(gamepad, new GamepadState(GamepadButton.South));
+                Assert.That(conversation.Text, Is.EqualTo(flow.CurrentRequest.Lines[line]));
+                Assert.That(conversation.IsOpen, Is.True);
+                yield return Send(gamepad, new GamepadState());
+            }
+
+            // The press that looks around does not talk to the customer again.
+            yield return Send(gamepad, new GamepadState(GamepadButton.South));
+            Assert.That(conversation.IsOpen, Is.False);
+            yield return Send(gamepad, new GamepadState());
+
+            // The press that talks again does not choose an option as well.
+            yield return Send(gamepad, new GamepadState(GamepadButton.South));
+            Assert.That(conversation.IsOpen, Is.True);
+            yield return Send(gamepad, new GamepadState());
+
+            yield return Send(gamepad, new GamepadState(GamepadButton.DpadLeft));
+            Assert.That(conversation.Selected, Is.EqualTo(LookAround));
+            yield return Send(gamepad, new GamepadState());
+            yield return Send(gamepad, new GamepadState(GamepadButton.DpadRight));
+            Assert.That(conversation.Selected, Is.EqualTo(SeeOut));
+            yield return Send(gamepad, new GamepadState());
+
+            yield return Send(gamepad, new GamepadState(GamepadButton.South));
+            yield return WaitFrames(3);
+            Assert.That(conversation.IsOpen, Is.False);
+            Assert.That(panel.IsOpen, Is.False);
+            Assert.That(shop.HasCustomer, Is.False);
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.OpenShop));
+            Assert.That(flow.Cycle.CustomersToday, Is.EqualTo(1));
+            yield return Send(gamepad, new GamepadState());
+        }
+
+        [UnityTest]
+        public IEnumerator TheNextCustomerHasTheirOwnLines()
+        {
+            EnterShop();
+            yield return MeetTheFirstCustomer();
+            IReadOnlyList<string> first = flow.CurrentRequest.Lines;
+            SeeTheCustomerOut();
+
+            flow.Advance();
+            Assert.That(flow.HeardRequest, Is.Empty);
+            yield return WaitForTheCustomer();
+
+            Assert.That(conversation.Speaker, Is.EqualTo(flow.CurrentCustomer.DisplayName));
+            Assert.That(conversation.Text, Is.EqualTo(flow.CurrentRequest.Lines[0]));
+            Assert.That(flow.CurrentRequest.Lines, Is.Not.EqualTo(first));
+        }
+
         /// <summary>Finds the objects of the shop, where a new game starts.</summary>
         private void EnterShop()
         {
@@ -854,6 +1019,7 @@ namespace EldritchShop.Tests
             clock = Object.FindFirstObjectByType<ShopClock>();
             street = Object.FindFirstObjectByType<StreetView>();
             bar = Object.FindFirstObjectByType<DayBar>(FindObjectsInactive.Include);
+            conversation = Object.FindFirstObjectByType<ConversationBox>(FindObjectsInactive.Include);
         }
 
         /// <summary>Adds unidentified curios to the storage, and lays them out as after a night.</summary>
@@ -899,6 +1065,27 @@ namespace EldritchShop.Tests
             summaryMenu.Choose(0);
             yield return WaitUntil(() => selection.enabled, "The bedroom did not show.");
             Time.timeScale = timeScale;
+        }
+
+        /// <summary>Opens the shop, and waits for the first customer.</summary>
+        private IEnumerator MeetTheFirstCustomer()
+        {
+            flow.Advance();
+            flow.Advance();
+            yield return WaitForTheCustomer();
+        }
+
+        private void HearTheCustomerOut()
+        {
+            Assert.That(conversation.IsOpen, Is.True, "The customer does not speak.");
+            while (!conversation.IsAtLastLine)
+                conversation.GoOn();
+        }
+
+        private void SeeTheCustomerOut()
+        {
+            HearTheCustomerOut();
+            conversation.Choose(SeeOut);
         }
 
         /// <summary>Waits until the coming customer stands at the counter. Time stands still meanwhile.</summary>

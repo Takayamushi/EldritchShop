@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using EldritchShop.Shop;
 using UnityEngine;
@@ -9,6 +10,10 @@ namespace EldritchShop.Game
     /// <summary>Runs the shop scene through the phases of a day, and the evening in the bedroom.</summary>
     public sealed class ShopDay : MonoBehaviour
     {
+        // The options at the end of a conversation.
+        private const int LookAround = 0;
+        private const int SeeOut = 1;
+
         [SerializeField] private ShopView shop;
         [Tooltip("Inactive in the scene, until the shop has closed.")]
         [SerializeField] private BedroomView bedroom;
@@ -19,6 +24,8 @@ namespace EldritchShop.Game
         [SerializeField] private FallingAsleep fallingAsleep;
         [SerializeField] private ScreenFade fade;
         [SerializeField] private DayBar bar;
+        [Tooltip("Disabled in the scene, until a customer speaks.")]
+        [SerializeField] private ConversationBox conversation;
 
         private readonly GUIContent content = new GUIContent();
         private GameFlow flow;
@@ -35,7 +42,8 @@ namespace EldritchShop.Game
             selection.Selected += Describe;
             selection.Chosen += Choose;
             curioPanel.Closed += PutCurioBack;
-            shop.CustomerArrived += DescribeAgain;
+            shop.CustomerArrived += Greet;
+            conversation.Chosen += EndConversation;
             summary.Closed += LeaveShop;
 
             shop.ShowCurios(flow.Storage.Shelves, flow.Storage.Unshelved);
@@ -121,10 +129,38 @@ namespace EldritchShop.Game
 
         private void UseCounter()
         {
-            // While the shop is open, customers come by themselves. Someone who is still walking up cannot be sent away,
-            // because the player may have meant to choose something else.
-            if (flow.Cycle.Phase == GamePhase.Preparation || shop.IsCustomerAtCounter)
+            // While the shop is open, customers come by themselves. Someone who is still walking up cannot be spoken to.
+            if (flow.Cycle.Phase == GamePhase.Preparation)
                 flow.Advance();
+            else if (shop.IsCustomerAtCounter)
+                Talk(new[] { flow.CurrentRequest.Reminder }, SeeOut);
+        }
+
+        /// <summary>Lets a customer who has just come to the counter speak.</summary>
+        private void Greet()
+        {
+            // The customer waits until the player has put the curio back.
+            if (!curioPanel.IsOpen)
+                Talk(flow.CurrentRequest.Lines, LookAround);
+        }
+
+        private void Talk(IEnumerable<string> lines, int selected)
+        {
+            StopSelecting();
+            CustomerData customer = flow.CurrentCustomer;
+            conversation.Open(customer.DisplayName, lines, new[] { "Look around the shop", $"See {customer.FirstName} out" },
+                selected);
+        }
+
+        private void EndConversation(int option)
+        {
+            conversation.Close();
+            flow.HearRequest();
+            selection.enabled = true;
+            if (option == SeeOut)
+                flow.Advance();
+            else
+                selection.Select(shop.Counter);
         }
 
         private void LookAt(CurioItem curio)
@@ -140,6 +176,9 @@ namespace EldritchShop.Game
             shop.ShowCurios(flow.Storage.Shelves, flow.Storage.Unshelved);
             selection.enabled = true;
             selection.Use(shop.Spots, shop.Spots.First(spot => spot.Curio == curio));
+
+            if (shop.IsCustomerAtCounter && flow.HeardRequest.Length == 0)
+                Greet();
         }
 
         private IEnumerator GoToSleep()
@@ -154,12 +193,6 @@ namespace EldritchShop.Game
         {
             selection.enabled = false;
             content.text = string.Empty;
-        }
-
-        private void DescribeAgain()
-        {
-            if (selection.enabled)
-                Describe(selection.Current);
         }
 
         private void Describe(ShopSpot spot) => content.text = TextFor(spot);
@@ -189,7 +222,7 @@ namespace EldritchShop.Game
                     return "Open the shop";
                 case GamePhase.CustomerInteraction:
                     string customer = flow.CurrentCustomer.FirstName;
-                    return shop.IsCustomerAtCounter ? $"See {customer} out" : $"{customer} is coming";
+                    return shop.IsCustomerAtCounter ? $"Talk to {customer}" : $"{customer} is coming";
                 default:
                     return "Waiting for customers";
             }

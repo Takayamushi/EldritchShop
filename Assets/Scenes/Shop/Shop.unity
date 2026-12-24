@@ -366,6 +366,7 @@ GameObject:
   - component: {fileID: 3000007}
   - component: {fileID: 3000008}
   - component: {fileID: 3000009}
+  - component: {fileID: 3000010}
   m_Layer: 0
   m_Name: Shop Day
   m_TagString: Untagged
@@ -434,6 +435,7 @@ MonoBehaviour:
   fallingAsleep: {fileID: 3000004}
   fade: {fileID: 3000006}
   bar: {fileID: 3000009}
+  conversation: {fileID: 3000010}
 --- !u!114 &3000006
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -628,5 +630,17 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0912c5ad000e4076ac8d910ce056e8bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &3000010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3000000}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1e26955f42447a8a8634e3ab1e7910f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
