@@ -8,7 +8,9 @@ namespace EldritchShop.Dungeon
     /// <summary>
     /// Builds a dungeon out of placeholder tiles, with one child object for each room.
     /// A tile is one unit, and cell (0, 0) is at this object.
+    /// Wakes up before the things that stand on it.
     /// </summary>
+    [DefaultExecutionOrder(-50)]
     public sealed class DungeonMap : MonoBehaviour
     {
         [SerializeField] private TextAsset map;

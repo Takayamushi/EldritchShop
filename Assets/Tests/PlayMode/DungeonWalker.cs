@@ -121,6 +121,30 @@ namespace EldritchShop.Tests
             return null;
         }
 
+        /// <summary>Goes through the nearest door, whatever room is behind it.</summary>
+        public IEnumerator LeaveRoom()
+        {
+            Vector2Int corner = Layout.RoomOf(Player.Cell) * Layout.RoomSize;
+            var doors = new List<Vector2Int>();
+            for (int x = 0; x < Layout.RoomSize.x; x++)
+            {
+                for (int y = 0; y < Layout.RoomSize.y; y++)
+                {
+                    Vector2Int cell = corner + new Vector2Int(x, y);
+                    if (Layout.IsDoor(cell))
+                        doors.Add(cell);
+                }
+            }
+
+            doors.Sort((a, b) => FindPath(Player.Cell, a).Count.CompareTo(FindPath(Player.Cell, b).Count));
+            yield return WalkTo(doors[0]);
+
+            Vector2Int room = Layout.RoomOf(Player.Cell);
+            yield return Move(Array.Find(Directions, direction =>
+                map.CanMove(Player.Cell, Layout.Step(Player.Cell, direction))
+                && Layout.RoomOf(Layout.Step(Player.Cell, direction)) != room));
+        }
+
         /// <summary>Makes one move on the beat, and waits for the next beat.</summary>
         public IEnumerator Move(Vector2Int direction)
         {

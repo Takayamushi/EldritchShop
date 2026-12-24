@@ -4,7 +4,9 @@ A top-down 2D game made with Unity 6000.3.11f1 (working title *Curio Shop Dreame
 
 ## Playing
 
-Open `Assets/Scenes/Main.unity` and press Play. Main stays loaded and brings in the Dungeon or Shop scene to fit the time of day.
+Open `Assets/Scenes/MainMenu.unity` and press Play. New Game loads the Main scene, which stays loaded and brings in the Dungeon or Shop scene to fit the time of day. To skip the menu, play `Assets/Scenes/Main.unity`.
+
+The Puzzle Room Tester in the menu plays one puzzle room on its own. Add new puzzle rooms to `Assets/Data/PuzzleRooms/PuzzleRooms.asset` to list them there.
 
 To add a curio or a customer, use *Assets > Create > Eldritch Shop* in `Assets/Data`. No code is needed.
 
@@ -25,10 +27,12 @@ A dungeon is a text map in `Assets/Data/Dungeons`, one character for each tile. 
 | `Assets/Data/Dungeons` | Dungeon maps |
 | `Assets/Data/Tracks` | Track data |
 | `Assets/Data/Rhythm` | Rhythm data |
+| `Assets/Data/PuzzleRooms` | Rooms of the Puzzle Room Tester |
 | `Assets/Scenes/Dungeon` | Dungeon scenes |
 | `Assets/Scenes/Shop` | Shop scenes |
 | `Assets/Scenes/Test` | Test scenes |
 | `Assets/Scripts/Game` | Day and night cycle, scene loading |
+| `Assets/Scripts/Menu` | Main menu, Puzzle Room Tester |
 | `Assets/Scripts/Rhythm` | Rhythm scripts |
 | `Assets/Scripts/Dungeon` | Dungeon scripts |
 | `Assets/Scripts/Shop` | Shop scripts |
