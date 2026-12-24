@@ -30,6 +30,8 @@ namespace EldritchShop.Game
         /// <summary>What the player brought back from the latest night.</summary>
         public IReadOnlyList<CurioItem> LastFinds => lastFinds;
 
+        public bool IsAnotherCustomerComing => Cycle.CustomersToday < customersPerDay;
+
         /// <summary>True from the change of phase until its scene is ready.</summary>
         public bool IsLoading { get; private set; }
 
@@ -57,7 +59,7 @@ namespace EldritchShop.Game
                 case GamePhase.Preparation:
                     Cycle.OpenShop();
                     break;
-                case GamePhase.OpenShop when Cycle.CustomersToday < customersPerDay:
+                case GamePhase.OpenShop when IsAnotherCustomerComing:
                     Cycle.ReceiveCustomer();
                     break;
                 case GamePhase.OpenShop:
@@ -117,6 +119,10 @@ namespace EldritchShop.Game
                 run = FindFirstObjectByType<DungeonRun>();
                 run.Ended += EndNight;
                 run.RemoveCurios(Storage.HasCollected);
+            }
+            else
+            {
+                FindFirstObjectByType<ShopDay>().Begin(this);
             }
 
             IsLoading = false;

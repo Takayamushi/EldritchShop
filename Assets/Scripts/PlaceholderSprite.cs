@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace EldritchShop.Dungeon
+namespace EldritchShop
 {
     /// <summary>White shapes, one unit wide, to tint until there is art.</summary>
     public static class PlaceholderSprite

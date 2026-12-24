@@ -10,6 +10,8 @@ The Puzzle Room Tester in the menu plays one puzzle room on its own. Add new puz
 
 To add a curio or a customer, use *Assets > Create > Eldritch Shop* in `Assets/Data`. No code is needed.
 
+By day, the door of the shop leads on to the next step, and the bed ends the day once the shop has closed. The *Shop* object in the Shop scene holds the layout of the room and the texts for falling asleep.
+
 A dungeon is a text map in `Assets/Data/Dungeons`, one character for each tile. `DungeonLayout.cs` lists what each character means.
 
 ## Where things go
