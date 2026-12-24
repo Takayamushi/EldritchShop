@@ -10,6 +10,7 @@ using UnityEngine;
 namespace EldritchShop.Tests
 {
     /// <summary>Checks all game data in the project, and what the data says about itself.</summary>
+    [Category("GameData")]
     public sealed class GameDataTests
     {
         private readonly List<Object> created = new List<Object>();

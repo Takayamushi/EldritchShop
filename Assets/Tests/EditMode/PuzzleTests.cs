@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace EldritchShop.Tests
 {
+    [Category("Puzzles")]
     public sealed class PuzzleTests
     {
         private static readonly Vector2Int First = new Vector2Int(1, 1);

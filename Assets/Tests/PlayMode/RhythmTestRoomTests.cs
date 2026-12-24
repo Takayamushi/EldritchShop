@@ -11,6 +11,7 @@ using UnityEngine.TestTools;
 
 namespace EldritchShop.Tests
 {
+    [Category("Rhythm")]
     public sealed class RhythmTestRoomTests : SilentTests
     {
         private const string ScenePath = "Assets/Scenes/Test/RhythmTestRoom.unity";

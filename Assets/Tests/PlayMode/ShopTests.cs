@@ -76,6 +76,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Shop")]
         public IEnumerator TheSellerLooksOutBetweenTheShelves()
         {
             EnterShop();
@@ -111,6 +112,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Shop")]
         public IEnumerator TheUsualChoicesLeadThroughTheDay()
         {
             EnterShop();
@@ -144,6 +146,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Shop")]
         public IEnumerator TheDayRunsByItselfAndTheCustomersComeInTurn()
         {
             EnterShop();
@@ -175,6 +178,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Shop")]
         public IEnumerator TimeStandsStillDuringAVisit()
         {
             EnterShop();
@@ -198,6 +202,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Shop")]
         public IEnumerator TimeStandsStillWhileACurioPanelIsOpen()
         {
             EnterShop();
@@ -220,6 +225,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Customers")]
         public IEnumerator ACustomerStillWalkingUpCannotBeSentAway()
         {
             EnterShop();
@@ -244,6 +250,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Shop")]
         public IEnumerator TheClockAndTheSkyFollowTheTimeOfDay()
         {
             EnterShop();
@@ -274,6 +281,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Shop")]
         public IEnumerator TheDaySummaryShowsTheDayAndLeadsToTheBedroom()
         {
             EnterShop();
@@ -299,6 +307,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Shop")]
         public IEnumerator ClosingLeadsToTheBedroom()
         {
             EnterShop();
@@ -319,6 +328,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Shop")]
         public IEnumerator ChoosingTheBedStartsTheNight()
         {
             EnterShop();
@@ -345,6 +355,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Curios")]
         public IEnumerator OnlyCuriosAndTheCounterCanBeSelected()
         {
             EnterShop();
@@ -358,6 +369,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Curios")]
         public IEnumerator ChoosingACurioOnAShelfOpensItsText()
         {
             EnterShop();
@@ -382,6 +394,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Curios")]
         public IEnumerator AnUnidentifiedCurioGivesNothingAway()
         {
             EnterShop();
@@ -407,6 +420,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Curios")]
         public IEnumerator TheStartingCoinsIdentifyEveryCurioOfTheFirstNight()
         {
             EnterShop();
@@ -434,6 +448,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Curios")]
         public IEnumerator WithoutCoinsButWithSomethingToSellNothingCanBeIdentified()
         {
             EnterShop();
@@ -449,6 +464,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Curios")]
         public IEnumerator NothingCanBeIdentifiedOnceTheShopIsOpen()
         {
             EnterShop();
@@ -468,6 +484,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Curios")]
         public IEnumerator TheStartingCuriosStandOnShelvesOnBothSides()
         {
             EnterShop();
@@ -489,6 +506,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Curios")]
         public IEnumerator NewFindsLieOnTheCounterUnidentified()
         {
             EnterShop();
@@ -505,6 +523,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Shop")]
         public IEnumerator EverySpotCanBeReachedWithTheArrowKeys()
         {
             EnterShop();
@@ -535,6 +554,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Shop")]
         public IEnumerator AGamepadAndAMouseCanUseTheShop()
         {
             EnterShop();
@@ -589,6 +609,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Curios")]
         public IEnumerator AGamepadAndAMouseCanLookAtACurio()
         {
             EnterShop();
@@ -634,6 +655,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Curios")]
         public IEnumerator AnIdentifiedCurioIsPricedAndPutUpForSale()
         {
             EnterShop();
@@ -667,6 +689,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Curios")]
         public IEnumerator ACurioTakenOffItsShelfLeavesTheOthersInPlace()
         {
             EnterShop();
@@ -690,6 +713,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Curios")]
         public IEnumerator WithEveryShelfTakenNothingMoreGoesUpForSale()
         {
             EnterShop();
@@ -714,6 +738,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Curios")]
         public IEnumerator NothingIsPricedOrMovedOnceTheShopIsOpen()
         {
             EnterShop();
@@ -734,6 +759,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Curios")]
         public IEnumerator AGamepadAndAMouseCanSetAPrice()
         {
             EnterShop();
@@ -797,6 +823,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Shop")]
         public IEnumerator TheDayBarShowsTheTimeLeftInTheOpenShop()
         {
             EnterShop();
@@ -818,6 +845,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Shop")]
         public IEnumerator TheDayBarStandsStillDuringAVisit()
         {
             EnterShop();
@@ -836,6 +864,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Shop")]
         public IEnumerator TheDayBarIsHiddenBehindACurioPanelAndOnceTheShopIsClosed()
         {
             EnterShop();
@@ -855,6 +884,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Customers")]
         public IEnumerator ACustomerSaysEveryLineBeforeThePlayerChooses()
         {
             EnterShop();
@@ -879,6 +909,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Customers")]
         public IEnumerator LookingAroundKeepsTheCustomerInTheShop()
         {
             EnterShop();
@@ -900,6 +931,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Customers")]
         public IEnumerator TalkingAgainRepeatsOnlyTheLastLine()
         {
             EnterShop();
@@ -921,6 +953,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Customers")]
         public IEnumerator ACustomerWaitsForTheCurioPanelToCloseBeforeSpeaking()
         {
             EnterShop();
@@ -939,6 +972,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Customers")]
         public IEnumerator AGamepadCanHoldAConversation()
         {
             EnterShop();
@@ -987,6 +1021,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Customers")]
         public IEnumerator TheNextCustomerHasTheirOwnLines()
         {
             EnterShop();

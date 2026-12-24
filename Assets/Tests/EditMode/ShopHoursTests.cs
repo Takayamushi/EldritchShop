@@ -4,6 +4,7 @@ using NUnit.Framework;
 
 namespace EldritchShop.Tests
 {
+    [Category("Shop")]
     public sealed class ShopHoursTests
     {
         [Test]

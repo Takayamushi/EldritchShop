@@ -14,6 +14,7 @@ using UnityEngine.TestTools;
 
 namespace EldritchShop.Tests
 {
+    [Category("GameFlow")]
     public sealed class GameFlowTests : SilentTests
     {
         private GameFlow flow;

@@ -4,6 +4,7 @@ using NUnit.Framework;
 
 namespace EldritchShop.Tests
 {
+    [Category("EditorTools")]
     public sealed class PullRequestToolbarTests
     {
         private const string Config =

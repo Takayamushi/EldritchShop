@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace EldritchShop.Tests
 {
+    [Category("Shop")]
     public sealed class QuadTests
     {
         // Bottom left, top left, top right, bottom right, with a top that slopes down to the right.

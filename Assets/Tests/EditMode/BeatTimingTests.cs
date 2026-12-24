@@ -3,6 +3,7 @@ using NUnit.Framework;
 
 namespace EldritchShop.Tests
 {
+    [Category("Rhythm")]
     public sealed class BeatTimingTests
     {
         private const double Window = 0.2;

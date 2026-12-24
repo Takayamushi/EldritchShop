@@ -24,6 +24,30 @@ A dungeon is a text map in `Assets/Data/Dungeons`, one character for each tile. 
 
 The toolbar shows next to the play button which pull request is checked out, found on GitHub by the branch. Click it to open the pull request. Unity hides it at first: right-click the toolbar and turn on *Eldritch Shop > Pull Request*.
 
+## Tests
+
+Every test has one category, named after its feature, so that only the tests of a change need to run. Pick them in the category list of *Window > General > Test Runner*, or run them from the command line with the editor closed, once with `EditMode` and once with `PlayMode`:
+
+```
+Unity.exe -batchmode -projectPath . -runTests -testPlatform EditMode -testCategory "Shop;Curios" -testResults results.xml
+```
+
+| Change | Categories |
+| --- | --- |
+| The beat or movement | Rhythm, Dungeon, Puzzles, Enemies |
+| Rooms, doors or hazards | Dungeon, Puzzles, Enemies, GameFlow |
+| A room puzzle | Puzzles, Menu |
+| An enemy | Enemies, Dungeon, Menu |
+| The shop view or the time of day | Shop, Curios, Customers |
+| Identifying, pricing or shelves | Curios |
+| A customer or a conversation | Customers |
+| Phases of the day and night | GameFlow, Shop, Menu |
+| The main menu or a tester | Menu |
+| The Game Data window | GameData |
+| The toolbar widget | EditorTools |
+
+Changed values in `Assets/Data` also need GameData. New tests also need EditorTools, which fails when a test has no category.
+
 ## Where things go
 
 | Path | Contents |

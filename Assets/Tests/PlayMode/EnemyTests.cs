@@ -12,6 +12,7 @@ using Object = UnityEngine.Object;
 
 namespace EldritchShop.Tests
 {
+    [Category("Enemies")]
     public sealed class EnemyTests : SilentTests
     {
         private static readonly Vector2Int RouteRoom = new Vector2Int(1, 1);

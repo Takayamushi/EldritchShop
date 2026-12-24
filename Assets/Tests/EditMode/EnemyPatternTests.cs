@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace EldritchShop.Tests
 {
+    [Category("Enemies")]
     public sealed class EnemyPatternTests
     {
         private static readonly Vector2Int Start = new Vector2Int(3, 1);
