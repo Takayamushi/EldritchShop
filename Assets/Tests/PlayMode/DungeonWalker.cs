@@ -31,13 +31,17 @@ namespace EldritchShop.Tests
         /// <summary>Takes the shortest way that hurts nobody. The target itself may be harmful.</summary>
         public IEnumerator WalkTo(Vector2Int target)
         {
-            foreach (Vector2Int step in FindPath(Player.Cell, target))
-            {
-                double now = Time.realtimeSinceStartupAsDouble;
-                MoveAttempt attempt = Player.TryMove(step - Player.Cell, now - clock.Judge(now).Offset);
-                Assert.That(attempt.Result, Is.EqualTo(MoveResult.Moved), $"The step to {step} failed.");
-                yield return WaitForBeat(attempt.Judgement.Beat + 1);
-            }
+            foreach (Vector2Int direction in FindPath(Player.Cell, target))
+                yield return Move(direction);
+        }
+
+        /// <summary>Makes one move on the beat, and waits for the next beat.</summary>
+        public IEnumerator Move(Vector2Int direction)
+        {
+            double now = Time.realtimeSinceStartupAsDouble;
+            MoveAttempt attempt = Player.TryMove(direction, now - clock.Judge(now).Offset);
+            Assert.That(attempt.Result, Is.EqualTo(MoveResult.Moved), $"The move {direction} from {Player.Cell} failed.");
+            yield return WaitForBeat(attempt.Judgement.Beat + 1);
         }
 
         public Vector2Int FindTile(DungeonTile tile)
@@ -70,9 +74,10 @@ namespace EldritchShop.Tests
             }
         }
 
+        /// <summary>The directions to move in, or null when there is no way.</summary>
         private List<Vector2Int> FindPath(Vector2Int from, Vector2Int to)
         {
-            var cameFrom = new Dictionary<Vector2Int, Vector2Int> { { from, from } };
+            var cameFrom = new Dictionary<Vector2Int, (Vector2Int cell, Vector2Int direction)> { { from, default } };
             var open = new Queue<Vector2Int>();
             open.Enqueue(from);
             while (open.Count > 0 && !cameFrom.ContainsKey(to))
@@ -80,11 +85,11 @@ namespace EldritchShop.Tests
                 Vector2Int cell = open.Dequeue();
                 foreach (Vector2Int direction in Directions)
                 {
-                    Vector2Int next = cell + direction;
+                    Vector2Int next = Layout.Step(cell, direction);
                     if (!Layout.IsWalkable(next) || cameFrom.ContainsKey(next) || next != to && map.IsHarmful(next))
                         continue;
 
-                    cameFrom.Add(next, cell);
+                    cameFrom.Add(next, (cell, direction));
                     open.Enqueue(next);
                 }
             }
@@ -93,8 +98,8 @@ namespace EldritchShop.Tests
                 return null;
 
             var path = new List<Vector2Int>();
-            for (Vector2Int cell = to; cell != from; cell = cameFrom[cell])
-                path.Add(cell);
+            for (Vector2Int cell = to; cell != from; cell = cameFrom[cell].cell)
+                path.Add(cameFrom[cell].direction);
             path.Reverse();
             return path;
         }
