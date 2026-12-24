@@ -61,7 +61,7 @@ namespace EldritchShop.Tests
         [UnityTest]
         public IEnumerator TheSellerLooksOutBetweenTheShelves()
         {
-            yield return EnterShop();
+            EnterShop();
             Camera camera = Camera.main;
             Vector3 position = camera.transform.position;
 
@@ -100,7 +100,7 @@ namespace EldritchShop.Tests
         [UnityTest]
         public IEnumerator TheUsualChoicesLeadThroughTheDay()
         {
-            yield return EnterShop();
+            EnterShop();
             var phases = new[]
             {
                 GamePhase.Preparation, GamePhase.OpenShop,
@@ -130,7 +130,7 @@ namespace EldritchShop.Tests
         [UnityTest]
         public IEnumerator ClosingLeadsToTheBedroom()
         {
-            yield return EnterShop();
+            EnterShop();
             ChooseUntilClosed();
             Assert.That(selection.enabled, Is.False);
             yield return null;
@@ -148,9 +148,9 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
-        public IEnumerator ChoosingTheBedStartsTheNextNight()
+        public IEnumerator ChoosingTheBedStartsTheNight()
         {
-            yield return EnterShop();
+            EnterShop();
             ChooseUntilClosed();
             yield return GoToBedroom();
 
@@ -169,14 +169,14 @@ namespace EldritchShop.Tests
                 yield return null;
             }
 
-            Assert.That(flow.Cycle.DayNumber, Is.EqualTo(2));
+            Assert.That(flow.Cycle.DayNumber, Is.EqualTo(1));
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Dungeon"));
         }
 
         [UnityTest]
         public IEnumerator ChoosingAShelfDoesNothing()
         {
-            yield return EnterShop();
+            EnterShop();
 
             selection.Select(shop.Spots.First(spot => spot.Kind == ShopSpotKind.Shelf));
             selection.Choose();
@@ -188,32 +188,34 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
-        public IEnumerator CuriosInStorageLieOnTheCounterUnidentified()
+        public IEnumerator CuriosInStorageLieOnTheCounter()
         {
-            CurioItem[] items = CreateCurios(3);
-            foreach (CurioItem item in items)
-                flow.Storage.Add(item);
-            yield return EnterShop();
+            EnterShop();
 
-            ShopSpot[] curios = shop.Spots.Where(spot => spot.Kind == ShopSpotKind.Curio).ToArray();
-            Assert.That(curios.Select(spot => spot.Curio), Is.EqualTo(items));
-            for (int i = 0; i < curios.Length; i++)
+            ShopSpot[] curios = CurioSpots();
+            Assert.That(curios.Select(spot => spot.Curio), Is.EqualTo(flow.Storage.Curios));
+            AssertNothingOverlaps(curios);
+            foreach (ShopSpot curio in curios)
             {
-                for (int j = i + 1; j < curios.Length; j++)
-                    Assert.That(curios[i].Area.Overlaps(curios[j].Area), Is.False, "Two curios overlap.");
-
-                foreach (ShopSpot spot in shop.Spots.Where(spot => spot.Kind != ShopSpotKind.Curio))
-                    Assert.That(curios[i].Area.Overlaps(spot.Area), Is.False, $"A curio overlaps a {spot.Kind}.");
+                selection.Select(curio);
+                Assert.That(day.Text, Is.EqualTo(curio.Curio.Data.DisplayName));
             }
 
+            CurioItem[] finds = CreateCurios(3);
+            shop.ShowCurios(finds);
+
+            curios = CurioSpots();
+            Assert.That(curios.Select(spot => spot.Curio), Is.EqualTo(finds));
+            AssertNothingOverlaps(curios);
             selection.Select(curios[1]);
             Assert.That(day.Text, Is.EqualTo("Unidentified curio"));
+            yield return null;
         }
 
         [UnityTest]
         public IEnumerator EverySpotCanBeReachedWithTheArrowKeys()
         {
-            yield return EnterShop();
+            EnterShop();
             var directions = new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right };
 
             foreach (int curioCount in new[] { 0, 3 })
@@ -236,6 +238,8 @@ namespace EldritchShop.Tests
                     .Select(spot => $"{spot.Kind} at {spot.Area.center}"));
                 Assert.That(missed, Is.Empty, $"With {curioCount} curios.");
             }
+
+            yield return null;
         }
 
         [UnityTest]
@@ -245,7 +249,7 @@ namespace EldritchShop.Tests
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode =
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-            yield return EnterShop();
+            EnterShop();
             var gamepad = InputSystem.AddDevice<Gamepad>();
             devices.Add(gamepad);
             var mouse = InputSystem.AddDevice<Mouse>();
@@ -285,14 +289,9 @@ namespace EldritchShop.Tests
             yield return Send(mouse, MouseAt(shop.Counter.Area.center));
         }
 
-        /// <summary>Ends the first night and stops on the morning after it.</summary>
-        private IEnumerator EnterShop()
+        /// <summary>Finds the objects of the shop, where a new game starts.</summary>
+        private void EnterShop()
         {
-            flow.Advance();
-            yield return WaitForScene();
-            flow.Advance();
-            yield return WaitForScene();
-
             Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.Preparation));
             shop = Object.FindFirstObjectByType<ShopView>();
             selection = Object.FindFirstObjectByType<ShopSelection>();
@@ -332,6 +331,20 @@ namespace EldritchShop.Tests
             for (int i = 0; i < 6; i++)
                 selection.Choose();
             Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.Closed));
+        }
+
+        private ShopSpot[] CurioSpots() => shop.Spots.Where(spot => spot.Kind == ShopSpotKind.Curio).ToArray();
+
+        private void AssertNothingOverlaps(ShopSpot[] curios)
+        {
+            for (int i = 0; i < curios.Length; i++)
+            {
+                for (int j = i + 1; j < curios.Length; j++)
+                    Assert.That(curios[i].Area.Overlaps(curios[j].Area), Is.False, "Two curios overlap.");
+
+                foreach (ShopSpot spot in shop.Spots.Where(spot => spot.Kind != ShopSpotKind.Curio))
+                    Assert.That(curios[i].Area.Overlaps(spot.Area), Is.False, $"A curio overlaps a {spot.Kind}.");
+            }
         }
 
         private CurioItem[] CreateCurios(int count)

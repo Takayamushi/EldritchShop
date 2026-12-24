@@ -32,13 +32,13 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
-        public IEnumerator NewGameStartsTheFirstNight()
+        public IEnumerator NewGameStartsTheFirstDay()
         {
             menu.Choose(NewGame);
-            yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Dungeon");
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Shop");
 
             var flow = Object.FindFirstObjectByType<GameFlow>();
-            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.Exploration));
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.Preparation));
             Assert.That(flow.Cycle.DayNumber, Is.EqualTo(1));
             Assert.That(menu.enabled, Is.False, "The menu is still there.");
         }

@@ -172,6 +172,9 @@ MonoBehaviour:
   dungeonScene: Dungeon
   shopScene: Shop
   customersPerDay: 2
+  startingCurios:
+  - {fileID: 11400000, guid: 12be51192edc17317ec69f58bafbac85, type: 2}
+  - {fileID: 11400000, guid: c57624c168dc6967ab37ceb736e41c31, type: 2}
 --- !u!114 &2000003
 MonoBehaviour:
   m_ObjectHideFlags: 0

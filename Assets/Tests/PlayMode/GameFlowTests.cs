@@ -1,8 +1,10 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Linq;
 using EldritchShop.Dungeon;
 using EldritchShop.Game;
 using EldritchShop.Rhythm;
+using EldritchShop.Shop;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -27,16 +29,8 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
-        public IEnumerator TheGameRunsFromTheFirstNightIntoTheSecond()
+        public IEnumerator TheGameRunsFromTheFirstDayIntoTheSecond()
         {
-            AssertIn(GamePhase.Exploration, "Dungeon", 1);
-            AssertBeatIsRunning(true);
-
-            yield return Advance();
-            AssertIn(GamePhase.RewardOverview, "Dungeon", 1);
-            AssertBeatIsRunning(false);
-
-            yield return Advance();
             AssertIn(GamePhase.Preparation, "Shop", 1);
 
             yield return Advance();
@@ -56,13 +50,30 @@ namespace EldritchShop.Tests
             AssertIn(GamePhase.Closed, "Shop", 1);
 
             yield return Advance();
-            AssertIn(GamePhase.Exploration, "Dungeon", 2);
+            AssertIn(GamePhase.Exploration, "Dungeon", 1);
             AssertBeatIsRunning(true);
+
+            yield return Advance();
+            AssertIn(GamePhase.RewardOverview, "Dungeon", 1);
+            AssertBeatIsRunning(false);
+
+            yield return Advance();
+            AssertIn(GamePhase.Preparation, "Shop", 2);
+        }
+
+        [UnityTest]
+        public IEnumerator ANewGameStartsWithTwoIdentifiedCurios()
+        {
+            Assert.That(flow.Storage.Curios.Select(curio => curio.DisplayName),
+                Is.EquivalentTo(new[] { "Chipped Tea Bowl", "Kobold's Bell" }));
+            Assert.That(flow.Storage.Curios.All(curio => curio.IsIdentified), Is.True);
+            yield return null;
         }
 
         [UnityTest]
         public IEnumerator DyingEndsTheNight()
         {
+            yield return StartTheNight();
             var walker = new DungeonWalker();
             yield return walker.SpeedUp();
             yield return walker.WalkTo(walker.FindTile(DungeonTile.Hazard));
@@ -74,12 +85,14 @@ namespace EldritchShop.Tests
             AssertBeatIsRunning(false);
 
             yield return Advance();
-            AssertIn(GamePhase.Preparation, "Shop", 1);
+            AssertIn(GamePhase.Preparation, "Shop", 2);
         }
 
         [UnityTest]
         public IEnumerator CuriosFoundBeforeDyingAreInStorageTheNextMorning()
         {
+            yield return StartTheNight();
+            CurioItem[] startingCurios = flow.Storage.Curios.ToArray();
             var walker = new DungeonWalker();
             yield return walker.SpeedUp();
             yield return walker.WalkTo(walker.Layout.CurioSpots[2]);
@@ -90,15 +103,16 @@ namespace EldritchShop.Tests
             Assert.That(flow.LastFinds.Count, Is.EqualTo(1));
 
             yield return Advance();
-            AssertIn(GamePhase.Preparation, "Shop", 1);
-            Assert.That(flow.Storage.Curios, Is.EqualTo(flow.LastFinds));
-            Assert.That(flow.Storage.Curios[0].IsIdentified, Is.False);
-            Assert.That(flow.Storage.Curios[0].Data.DisplayName, Is.EqualTo("Hearth Keeper's Spoon"));
+            AssertIn(GamePhase.Preparation, "Shop", 2);
+            Assert.That(flow.Storage.Curios, Is.EqualTo(startingCurios.Concat(flow.LastFinds)));
+            Assert.That(flow.LastFinds[0].IsIdentified, Is.False);
+            Assert.That(flow.LastFinds[0].Data.DisplayName, Is.EqualTo("Hearth Keeper's Spoon"));
         }
 
         [UnityTest]
         public IEnumerator TheRewardOverviewNamesEveryCurioFoundBeforeTheExit()
         {
+            yield return StartTheNight();
             var walker = new DungeonWalker();
             yield return walker.SpeedUp();
             // From the last to the first, because the way from the first to the second leads over the exit.
@@ -115,6 +129,7 @@ namespace EldritchShop.Tests
         [UnityTest]
         public IEnumerator ACollectedCurioIsGoneTheNextNight()
         {
+            yield return StartTheNight();
             var firstNight = new DungeonWalker();
             yield return firstNight.SpeedUp();
             yield return firstNight.WalkTo(firstNight.Layout.CurioSpots[2]);
@@ -133,7 +148,16 @@ namespace EldritchShop.Tests
             yield return secondNight.WalkTo(secondNight.Layout.CurioSpots[2]);
             yield return Advance();
             Assert.That(flow.LastFinds, Is.Empty);
-            Assert.That(flow.Storage.Curios.Count, Is.EqualTo(1));
+            Assert.That(flow.Storage.Curios.Count, Is.EqualTo(3));
+        }
+
+        /// <summary>Passes the first day and stops in the dungeon.</summary>
+        private IEnumerator StartTheNight()
+        {
+            do
+                yield return Advance();
+            while (flow.Cycle.Phase != GamePhase.Exploration);
+            yield return null;
         }
 
         private IEnumerator Advance()

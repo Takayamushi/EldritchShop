@@ -18,6 +18,8 @@ namespace EldritchShop.Game
         [SerializeField] private string dungeonScene = "Dungeon";
         [SerializeField] private string shopScene = "Shop";
         [SerializeField, Min(0)] private int customersPerDay = 2;
+        [Tooltip("In storage when a new game starts, already identified.")]
+        [SerializeField] private CurioData[] startingCurios;
 
         private readonly List<CurioItem> lastFinds = new List<CurioItem>();
         private string loadedScene;
@@ -35,7 +37,16 @@ namespace EldritchShop.Game
         /// <summary>True from the change of phase until its scene is ready.</summary>
         public bool IsLoading { get; private set; }
 
-        private void Awake() => Cycle.PhaseChanged += ShowSceneFor;
+        private void Awake()
+        {
+            Cycle.PhaseChanged += ShowSceneFor;
+            foreach (CurioData curio in startingCurios)
+            {
+                var item = new CurioItem(curio);
+                item.Identify();
+                Storage.Add(item);
+            }
+        }
 
         private void Start() => ShowSceneFor(Cycle.Phase);
 

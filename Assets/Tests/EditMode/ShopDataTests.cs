@@ -64,6 +64,16 @@ namespace EldritchShop.Tests
         }
 
         [Test]
+        public void TheStartingCuriosFitTheCustomersOfTheFirstDay()
+        {
+            CustomerRequest solange = Load<CustomerData>("Customers/SolangePierre").Requests[0];
+            CustomerRequest dmitri = Load<CustomerData>("Customers/DmitriOrlov").Requests[0];
+
+            Assert.That(solange.IsFulfilledBy(Load<CurioData>("Curios/ChippedTeaBowl")), Is.True);
+            Assert.That(dmitri.IsFulfilledBy(Load<CurioData>("Curios/KoboldsBell")), Is.True);
+        }
+
+        [Test]
         public void ACurioHidesItsNameUntilItIsIdentified()
         {
             var item = new CurioItem(Load<CurioData>("Curios/CrackedAsson"));

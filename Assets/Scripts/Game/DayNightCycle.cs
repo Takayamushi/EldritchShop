@@ -13,7 +13,7 @@ namespace EldritchShop.Game
     }
 
     /// <summary>
-    /// The order of the phases of a night and the day after it. A new game starts at night.
+    /// The order of the phases of a day and the night after it. A new game starts in the morning.
     /// Each step is only allowed from the phase that it follows.
     /// </summary>
     public sealed class DayNightCycle
@@ -21,9 +21,9 @@ namespace EldritchShop.Game
         /// <summary>Raised after the phase has changed, with the new phase.</summary>
         public event Action<GamePhase> PhaseChanged;
 
-        public GamePhase Phase { get; private set; } = GamePhase.Exploration;
+        public GamePhase Phase { get; private set; } = GamePhase.Preparation;
 
-        /// <summary>Counts from 1. Night 1 comes first, then day 1, then night 2.</summary>
+        /// <summary>Counts from 1. Day 1 comes first, then night 1, then day 2.</summary>
         public int DayNumber { get; private set; } = 1;
 
         /// <summary>Customers who came in today, including one who is still in the shop.</summary>
@@ -40,6 +40,7 @@ namespace EldritchShop.Game
         public void WakeUp()
         {
             Require(GamePhase.RewardOverview);
+            DayNumber++;
             CustomersToday = 0;
             Enter(GamePhase.Preparation);
         }
@@ -57,12 +58,7 @@ namespace EldritchShop.Game
 
         public void CloseShop() => Move(GamePhase.OpenShop, GamePhase.Closed);
 
-        public void GoToSleep()
-        {
-            Require(GamePhase.Closed);
-            DayNumber++;
-            Enter(GamePhase.Exploration);
-        }
+        public void GoToSleep() => Move(GamePhase.Closed, GamePhase.Exploration);
 
         private void Move(GamePhase from, GamePhase to)
         {
