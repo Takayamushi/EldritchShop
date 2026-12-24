@@ -19,6 +19,10 @@ MonoBehaviour:
   - "Something near the river seems to linger after dawn."
   requests:
   - description: "Something to keep a restless spirit away from the barn."
+    lines:
+    - "So this is the shop. My grandmother said: never trust a clean counter. Yours will do."
+    - "Something walks in my barn at night. The latch opens by itself, and the cows will not go in anymore."
+    - "My grandmother would have left the right thing by the door and gone to bed. Find me that. And I will not overpay!"
     matchingCurios:
     - {fileID: 11400000, guid: da9a9527b579fde146154abec5e856af, type: 2}
     - {fileID: 11400000, guid: d2e989ecdcfde1c0902df2b046dac763, type: 2}

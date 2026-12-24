@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace EldritchShop.Shop
@@ -20,13 +21,26 @@ namespace EldritchShop.Shop
     [Serializable]
     public sealed class CustomerRequest
     {
-        [Tooltip("What the customer is looking for, such as \"Something that keeps the house quiet at night\".")]
+        [Tooltip("What the customer is looking for, such as \"Something that keeps the house quiet at night\". "
+            + "The player only reads it if there are no lines.")]
         [SerializeField, TextArea] private string description;
+        [Tooltip("What the customer says, one line at a time. They hint at the request in the customer's own voice. "
+            + "The player can still read the last one while looking around the shop.")]
+        [SerializeField, TextArea] private string[] lines = Array.Empty<string>();
         [Tooltip("Any one of these satisfies the customer.")]
         [SerializeField] private CurioData[] matchingCurios = Array.Empty<CurioData>();
 
         public string Description => description;
+
+        /// <summary>What the customer says, from the first line to the last. There is always at least one.</summary>
+        public IReadOnlyList<string> Lines => lines.Length > 0 ? lines : new[] { description };
+
+        /// <summary>The last line, which sums up the request in the customer's own words.</summary>
+        public string Reminder => Lines[Lines.Count - 1];
+
         public IReadOnlyList<CurioData> MatchingCurios => matchingCurios;
+
+        internal bool HasEmptyLine => lines.Any(string.IsNullOrWhiteSpace);
 
         public bool IsFulfilledBy(CurioData curio) => curio != null && Array.IndexOf(matchingCurios, curio) >= 0;
     }
@@ -53,7 +67,9 @@ namespace EldritchShop.Shop
         {
             if (string.IsNullOrWhiteSpace(displayName))
                 return "The customer needs a name.";
-            return requests.Length == 0 ? "A customer without a request cannot visit the shop." : string.Empty;
+            if (requests.Length == 0)
+                return "A customer without a request cannot visit the shop.";
+            return requests.Any(request => request.HasEmptyLine) ? "One of the lines to say is empty." : string.Empty;
         }
     }
 }

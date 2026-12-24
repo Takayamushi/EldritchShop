@@ -87,6 +87,34 @@ namespace EldritchShop.Tests
             Assert.That(data.FindProblem(), Does.Contain("is blocked"));
         }
 
+        [Test]
+        public void ARequestWithoutLinesSaysItsDescription()
+        {
+            CustomerData customer = CreateCustomer("A", HagglingStyle.Easy);
+            var serialized = new SerializedObject(customer);
+            SerializedProperty request = serialized.FindProperty("requests").GetArrayElementAtIndex(0);
+            request.FindPropertyRelative("description").stringValue = "Something quiet.";
+            request.FindPropertyRelative("lines").arraySize = 0;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Assert.That(customer.Requests[0].Lines, Is.EqualTo(new[] { "Something quiet." }));
+        }
+
+        [Test]
+        public void ACustomerWithAnEmptyLineReportsIt()
+        {
+            CustomerData customer = CreateCustomer("A", HagglingStyle.Easy);
+            Assert.That(customer.FindProblem(), Is.Empty);
+            var serialized = new SerializedObject(customer);
+            SerializedProperty lines = serialized.FindProperty("requests").GetArrayElementAtIndex(0)
+                .FindPropertyRelative("lines");
+            lines.arraySize = 1;
+            lines.GetArrayElementAtIndex(0).stringValue = " ";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Assert.That(customer.FindProblem(), Does.Contain("is empty"));
+        }
+
         private SerializedObject CopyTheFirstDungeon(out DungeonData copy)
         {
             var original = AssetDatabase.LoadAssetAtPath<DungeonData>("Assets/Data/Dungeons/FirstDreamDungeon.asset");

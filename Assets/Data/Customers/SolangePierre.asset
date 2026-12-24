@@ -19,6 +19,10 @@ MonoBehaviour:
   - "Something in the forest seems to be fading."
   requests:
   - description: "Something that keeps the house quiet at night."
+    lines:
+    - "Hello. You are open. Good."
+    - "My house is loud at night. Steps. Cupboards. I look. Nobody is there."
+    - "I want it quiet. Something small. Something an old house would like."
     matchingCurios:
     - {fileID: 11400000, guid: d2e989ecdcfde1c0902df2b046dac763, type: 2}
     - {fileID: 11400000, guid: cdbb2657ba87bf2c8226b1d7574db388, type: 2}

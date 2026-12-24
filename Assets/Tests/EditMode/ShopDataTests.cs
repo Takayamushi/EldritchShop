@@ -43,6 +43,9 @@ namespace EldritchShop.Tests
                 foreach (CustomerRequest request in customer.Requests)
                 {
                     Assert.That(request.Description, Is.Not.Empty, customer.name);
+                    // The description is not in the customer's voice, so they need lines of their own.
+                    Assert.That(request.Lines, Is.Not.Empty.And.All.Not.Empty, customer.name);
+                    Assert.That(request.Lines, Has.None.EqualTo(request.Description), customer.name);
                     Assert.That(request.MatchingCurios, Is.Not.Empty, customer.name);
                     Assert.That(request.MatchingCurios.All(curio => curio != null), Is.True,
                         $"{customer.name} asks for a curio that is missing.");

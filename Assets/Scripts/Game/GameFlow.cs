@@ -48,6 +48,14 @@ namespace EldritchShop.Game
         /// <summary>The customer who came in last. Only during the day, once someone has come.</summary>
         public CustomerData CurrentCustomer => customersOfDay[Cycle.CustomersToday - 1];
 
+        /// <summary>What the customer who came in last is looking for.</summary>
+        public CustomerRequest CurrentRequest => CurrentCustomer.Requests[0];
+
+        /// <summary>The request of the customer in the shop, in their own words. Empty until the player has heard it.</summary>
+        public string HeardRequest { get; private set; } = string.Empty;
+
+        public event Action RequestHeard;
+
         /// <summary>Raised in place of the night while only the day is tested.</summary>
         public event Action DayTestEnded;
 
@@ -84,6 +92,13 @@ namespace EldritchShop.Game
             Cycle.SkipToNextMorning();
         }
 
+        /// <summary>Call this once the customer has said everything.</summary>
+        public void HearRequest()
+        {
+            HeardRequest = CurrentRequest.Reminder;
+            RequestHeard?.Invoke();
+        }
+
         /// <summary>
         /// Lets time pass in the open shop. At the right hours, customers come in and the shop closes.
         /// </summary>
@@ -114,6 +129,7 @@ namespace EldritchShop.Game
                     Cycle.OpenShop();
                     break;
                 case GamePhase.OpenShop:
+                    HeardRequest = string.Empty;
                     Hours.Skip(Cycle.CustomersToday);
                     if (IsAnotherCustomerComing)
                         Cycle.ReceiveCustomer();
