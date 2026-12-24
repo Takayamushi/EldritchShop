@@ -9,27 +9,37 @@ namespace EldritchShop.Game
     /// </summary>
     public sealed class ShopHours
     {
-        public const float Opening = 9f;
-        public const float Closing = 17f;
-
         private readonly IReadOnlyList<float> arrivals;
 
         /// <param name="arrivals">The hours at which customers come, from the first to the last.</param>
-        public ShopHours(IReadOnlyList<float> arrivals)
+        /// <param name="opening">Such as 9.5 for half past nine.</param>
+        public ShopHours(IReadOnlyList<float> arrivals, float opening = 9f, float closing = 17f)
         {
-            float previous = Opening;
+            if (closing <= opening)
+                throw new ArgumentException("The shop has to close after it opens.");
+
+            float previous = opening;
             foreach (float arrival in arrivals)
             {
-                if (arrival < previous || arrival > Closing)
-                    throw new ArgumentException("Customers come in order, between opening and closing.", nameof(arrivals));
+                if (arrival < previous || arrival > closing)
+                    throw new ArgumentException("Customers have to come in order, between opening and closing.");
                 previous = arrival;
             }
 
             this.arrivals = arrivals;
+            Opening = opening;
+            Closing = closing;
+            Now = opening;
         }
 
-        /// <summary>Such as 9.5 for half past nine.</summary>
-        public float Now { get; private set; } = Opening;
+        public float Opening { get; }
+
+        public float Closing { get; }
+
+        public float Now { get; private set; }
+
+        /// <summary>How much of the day is over, from 0 to 1.</summary>
+        public float PartPassed => (Now - Opening) / (Closing - Opening);
 
         public void StartDay() => Now = Opening;
 

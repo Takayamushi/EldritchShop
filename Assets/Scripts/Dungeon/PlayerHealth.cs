@@ -13,9 +13,7 @@ namespace EldritchShop.Dungeon
         [SerializeField] private DungeonMap map;
         [SerializeField] private PlayerMovement movement;
         [SerializeField] private BeatClock clock;
-        [SerializeField, Min(1)] private int max = 3;
-        [Tooltip("How long a hit protects from the next one. At 1.5, standing still hurts on every second beat.")]
-        [SerializeField, Min(0f)] private float recoveryBeats = 1.5f;
+        [SerializeField] private PlayerData data;
 
         private float protectedUntil;
 
@@ -24,10 +22,14 @@ namespace EldritchShop.Dungeon
         /// <summary>Raised once, after Damaged, when health reaches 0.</summary>
         public event Action Died;
 
-        public int Max => max;
+        public int Max { get; private set; }
         public int Current { get; private set; }
 
-        private void Awake() => Current = max;
+        private void Awake()
+        {
+            Max = data.MaxHealth;
+            Current = Max;
+        }
 
         private void OnEnable()
         {
@@ -55,7 +57,7 @@ namespace EldritchShop.Dungeon
                 return;
 
             Current--;
-            protectedUntil = Time.time + recoveryBeats * (float)clock.Map.SecondsPerBeat;
+            protectedUntil = Time.time + data.RecoveryBeats * (float)clock.Map.SecondsPerBeat;
             Damaged?.Invoke();
             if (Current == 0)
                 Died?.Invoke();

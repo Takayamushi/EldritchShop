@@ -18,7 +18,7 @@ namespace EldritchShop.Dungeon
         [SerializeField] private DungeonMap map;
         [SerializeField] private PlayerMovement movement;
         [SerializeField] private BeatClock clock;
-        [SerializeField, Range(0f, 1f)] private float volume = 0.5f;
+        [SerializeField] private LookAndSoundData look;
 
         private readonly List<Enemy> eliminated = new List<Enemy>();
         private AudioSource source;
@@ -114,7 +114,7 @@ namespace EldritchShop.Dungeon
             }
 
             if (eliminated.Count > 0)
-                source.PlayOneShot(eliminatedSound, volume);
+                source.PlayOneShot(eliminatedSound, look.CombatVolume);
         }
 
         private void ShowWhatComesNext()

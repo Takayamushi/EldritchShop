@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using EldritchShop.Game;
-using EldritchShop.Shop;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -20,8 +19,7 @@ namespace EldritchShop.Menu
         [SerializeField] private GameObject view;
         [Tooltip("Inactive in the scene. A new game starts when it is activated.")]
         [SerializeField] private GameObject game;
-        [Tooltip("What the Day Tester brings back from a made-up night.")]
-        [SerializeField] private CurioData[] dayTestFinds;
+        [SerializeField] private DayTestData dayTest;
 
         private bool isSelectingRoom;
         private int lastRoom;
@@ -95,7 +93,7 @@ namespace EldritchShop.Menu
             StartGame();
             var flow = game.GetComponent<GameFlow>();
             flow.DayTestEnded += Restart;
-            flow.BeginDayTest(dayTestFinds);
+            flow.BeginDayTest(dayTest.Finds);
         }
 
         /// <summary>Forgets the game that was played, and returns to the title.</summary>

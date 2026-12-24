@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff53d7da828447dfaf6e97def45a3516, type: 3}
+  m_Name: Sleep
+  m_EditorClassIdentifier: 
+  evenings:
+  - "You blow out the lamp, and the room goes quiet.\nUnder the blanket, you count your breaths. One. Two.\nOn three, something in the dark is counting with you."
+  - "You leave the shop to the dark, and listen to the floorboards settle.\nThey settle in time, like slow steps.\nYou are asleep before they reach the bed."
+  - "You pull the blanket up to your chin. It smells of dust and old wood.\nOutside, the street has gone. You did not hear it leave.\nYou close your eyes, and a door opens."
+  secondsPerLine: 3.5
+  secondsToDarken: 2.5
+  secondsToFadeIn: 0.8

@@ -48,6 +48,32 @@ namespace EldritchShop.Tests
         }
 
         [Test]
+        public void AFollowerWithOneTurnPerStepMovesOnEveryTurn()
+        {
+            var pattern = new FollowPattern(Parse("#######", "#P....#", "#######"), Start, 1);
+            var player = new Vector2Int(1, 1);
+
+            Assert.That(pattern.Period, Is.EqualTo(1));
+            Assert.That(pattern.Next(Start, player, 0), Is.EqualTo(new Vector2Int(2, 1)));
+            Assert.That(pattern.Next(new Vector2Int(2, 1), player, 1), Is.EqualTo(player));
+        }
+
+        [Test]
+        public void AFollowerWithThreeTurnsPerStepRestsForTwo()
+        {
+            var pattern = new FollowPattern(Parse("#######", "#P....#", "#######"), Start, 3);
+            var player = new Vector2Int(1, 1);
+            var next = new Vector2Int(2, 1);
+
+            Assert.That(pattern.Period, Is.EqualTo(3));
+            Assert.That(pattern.Next(Start, player, 0), Is.EqualTo(Start));
+            Assert.That(pattern.Next(Start, player, 1), Is.EqualTo(Start));
+            Assert.That(pattern.Next(Start, player, 2), Is.EqualTo(next));
+            Assert.That(pattern.Next(next, player, 3), Is.EqualTo(next));
+            Assert.That(pattern.Next(next, player, 5), Is.EqualTo(player));
+        }
+
+        [Test]
         public void AFollowerWalksAroundHazards()
         {
             var pattern = new FollowPattern(Parse("#######", "#.....#", "#P^...#", "#######"), Start);

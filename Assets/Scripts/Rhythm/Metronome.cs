@@ -11,7 +11,7 @@ namespace EldritchShop.Rhythm
         private const int SourceCount = 4;
         private const int BeatsPerBar = 4;
 
-        [SerializeField, Range(0f, 1f)] private float volume = 0.5f;
+        [SerializeField] private LookAndSoundData look;
 
         private readonly AudioSource[] sources = new AudioSource[SourceCount];
         private BeatClock clock;
@@ -76,7 +76,7 @@ namespace EldritchShop.Rhythm
             {
                 AudioSource source = sources[nextBeat % sources.Length];
                 source.clip = nextBeat % BeatsPerBar == 0 ? accentClick : click;
-                source.volume = volume;
+                source.volume = look.MetronomeVolume;
                 source.PlayScheduled(clock.DspTimeOfBeat(nextBeat));
                 nextBeat++;
             }

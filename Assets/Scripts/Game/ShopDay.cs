@@ -18,8 +18,7 @@ namespace EldritchShop.Game
         [SerializeField] private DaySummary summary;
         [SerializeField] private FallingAsleep fallingAsleep;
         [SerializeField] private ScreenFade fade;
-        [Tooltip("Leaves time to see the shutter come down.")]
-        [SerializeField, Min(0f)] private float secondsBeforeSummary = 1.2f;
+        [SerializeField] private DayBar bar;
 
         private readonly GUIContent content = new GUIContent();
         private GameFlow flow;
@@ -52,7 +51,12 @@ namespace EldritchShop.Game
             // Looking at a curio takes no time, so that nobody comes in behind the panel.
             if (!curioPanel.IsOpen)
                 flow.PassTime(Time.deltaTime);
-            shop.ShowTime(flow.Hours.Now, flow.Cycle.Phase == GamePhase.CustomerInteraction);
+
+            bool isVisit = flow.Cycle.Phase == GamePhase.CustomerInteraction;
+            shop.ShowTime(flow.Hours.Now, flow.Hours.PartPassed, isVisit);
+            bar.enabled = (isVisit || flow.Cycle.Phase == GamePhase.OpenShop) && !curioPanel.IsOpen;
+            if (bar.enabled)
+                bar.Show(flow.Hours, isVisit);
         }
 
         private void OnDestroy()
@@ -70,7 +74,7 @@ namespace EldritchShop.Game
                     shop.SeeCustomerOut();
                     break;
                 case GamePhase.CustomerInteraction:
-                    shop.BringCustomerIn(flow.Cycle.CustomersToday - 1);
+                    shop.BringCustomerIn(flow.Cycle.CustomersToday - 1, flow.Day.CustomerWalkSeconds);
                     break;
                 case GamePhase.Closed:
                     shop.SetOpen(false);
@@ -89,7 +93,7 @@ namespace EldritchShop.Game
         private IEnumerator SumUpDay()
         {
             StopSelecting();
-            yield return new WaitForSeconds(secondsBeforeSummary);
+            yield return new WaitForSeconds(flow.Day.SecondsBeforeSummary);
             summary.Open(flow.Cycle.DayNumber, flow.Cycle.CustomersToday, flow.Sales);
         }
 

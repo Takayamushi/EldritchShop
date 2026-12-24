@@ -7,11 +7,7 @@ namespace EldritchShop.Shop
     /// <summary>Darkens the screen and tells, line by line, how the player falls asleep.</summary>
     public sealed class FallingAsleep : MonoBehaviour
     {
-        [Tooltip("One text for each evening, starting over after the last. Each line shows on its own.")]
-        [SerializeField, TextArea(3, 6)] private string[] evenings;
-        [SerializeField, Min(0.1f)] private float secondsPerLine = 3.5f;
-        [SerializeField, Min(0.1f)] private float secondsToDarken = 2.5f;
-        [SerializeField, Min(0.1f)] private float secondsToFadeIn = 0.8f;
+        [SerializeField] private SleepData sleep;
 
         private GUIStyle style;
         private float darkness;
@@ -33,13 +29,13 @@ namespace EldritchShop.Shop
         {
             enabled = true;
             skip.Enable();
-            foreach (string line in evenings[(day - 1) % evenings.Length].Split('\n'))
+            foreach (string line in sleep.Evenings[(day - 1) % sleep.Evenings.Count].Split('\n'))
             {
                 Line = line;
                 lineSeconds = 0f;
                 // The press that led to this line is not meant for it.
                 yield return null;
-                while (lineSeconds < secondsPerLine && !skip.WasPressedThisFrame())
+                while (lineSeconds < sleep.SecondsPerLine && !skip.WasPressedThisFrame())
                     yield return null;
             }
         }
@@ -47,7 +43,7 @@ namespace EldritchShop.Shop
         private void Update()
         {
             lineSeconds += Time.deltaTime;
-            darkness = Mathf.MoveTowards(darkness, 1f, Time.deltaTime / secondsToDarken);
+            darkness = Mathf.MoveTowards(darkness, 1f, Time.deltaTime / sleep.SecondsToDarken);
         }
 
         private void OnGUI()
@@ -64,7 +60,7 @@ namespace EldritchShop.Shop
             GUI.color = new Color(0f, 0f, 0f, darkness);
             GUI.DrawTexture(whole, Texture2D.whiteTexture);
 
-            GUI.color = new Color(0.85f, 0.85f, 1f, Mathf.Clamp01(lineSeconds / secondsToFadeIn));
+            GUI.color = new Color(0.85f, 0.85f, 1f, Mathf.Clamp01(lineSeconds / sleep.SecondsToFadeIn));
             style.fontSize = (int)(0.035f * Screen.height);
             GUI.Label(new Rect(0.15f * Screen.width, 0f, 0.7f * Screen.width, Screen.height), Line, style);
             GUI.color = Color.white;

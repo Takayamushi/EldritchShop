@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using EldritchShop.Dungeon;
 using EldritchShop.Shop;
 using UnityEngine;
@@ -18,18 +17,8 @@ namespace EldritchShop.Game
     {
         [SerializeField] private string dungeonScene = "Dungeon";
         [SerializeField] private string shopScene = "Shop";
-        [Tooltip("Everyone who may visit the shop. The easiest to haggle with come first.")]
-        [SerializeField] private CustomerData[] customerPool = Array.Empty<CustomerData>();
-        [Tooltip("The hours at which customers come, one for each customer of a day. The shop is open from 9 to 17.")]
-        [SerializeField] private float[] arrivalHours = { 11f, 14f };
-        [Tooltip("How long an hour in the shop takes while nobody is being served.")]
-        [SerializeField, Min(0.01f)] private float secondsPerHour = 5f;
-        [Tooltip("On the shelves when a new game starts, already identified.")]
-        [SerializeField] private CurioData[] startingCurios;
-        [Tooltip("Coins at the start of a new game. Enough to identify every curio of the first night.")]
-        [SerializeField, Min(0)] private int startingCoins = 15;
-        [Tooltip("Coins to identify one curio.")]
-        [SerializeField, Min(1)] private int identificationFee = 5;
+        [SerializeField] private ShopDayData day;
+        [SerializeField] private MoneyData money;
 
         private readonly List<CurioItem> lastFinds = new List<CurioItem>();
         private CustomerData[] customersOfDay;
@@ -44,6 +33,8 @@ namespace EldritchShop.Game
         public Wallet Wallet { get; } = new Wallet();
 
         public Identification Identification { get; private set; }
+
+        public ShopDayData Day => day;
 
         public ShopHours Hours { get; private set; }
 
@@ -65,15 +56,15 @@ namespace EldritchShop.Game
 
         private void Awake()
         {
-            customersOfDay = customerPool.OrderBy(customer => customer.HagglingStyle).Take(arrivalHours.Length).ToArray();
-            Hours = new ShopHours(arrivalHours.Take(customersOfDay.Length).ToArray());
+            customersOfDay = day.CustomersOfDay();
+            Hours = day.CreateHours();
             Cycle.PhaseChanged += StartDayIn;
             Cycle.PhaseChanged += ShowSceneFor;
-            Wallet.Earn(startingCoins);
-            Identification = new Identification(Storage, Wallet, identificationFee);
-            foreach (CurioData curio in startingCurios)
+            Wallet.Earn(money.StartingCoins);
+            Identification = new Identification(Storage, Wallet, money.IdentificationFee);
+            foreach (CurioData curio in money.StartingCurios)
             {
-                var item = new CurioItem(curio);
+                CurioItem item = CreateItem(curio);
                 item.Identify();
                 Storage.Add(item);
                 Storage.PutOnShelf(item);
@@ -98,7 +89,7 @@ namespace EldritchShop.Game
         /// </summary>
         public void PassTime(float seconds)
         {
-            if (Cycle.IsTimeRunning && Hours.Pass(seconds / secondsPerHour, Cycle.CustomersToday))
+            if (Cycle.IsTimeRunning && Hours.Pass(seconds / day.SecondsPerHour, Cycle.CustomersToday))
                 Advance();
         }
 
@@ -153,11 +144,13 @@ namespace EldritchShop.Game
             lastFinds.Clear();
             foreach (CurioData curio in finds)
             {
-                var item = new CurioItem(curio);
+                CurioItem item = CreateItem(curio);
                 lastFinds.Add(item);
                 Storage.Add(item);
             }
         }
+
+        private CurioItem CreateItem(CurioData curio) => new CurioItem(curio, money.PriceStep, money.HighestPrice);
 
         private void StartDayIn(GamePhase phase)
         {

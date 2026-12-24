@@ -4,7 +4,7 @@ using UnityEngine;
 namespace EldritchShop.Dungeon
 {
     /// <summary>
-    /// Takes the shortest way to the player, but rests on every other turn, so the player can outrun it.
+    /// Takes the shortest way to the player, but rests between its steps, so the player can outrun it.
     /// While the player stands on a door, it goes back to where it started and leaves the way in free.
     /// </summary>
     public sealed class FollowPattern : EnemyPattern
@@ -15,17 +15,19 @@ namespace EldritchShop.Dungeon
         private readonly DungeonLayout layout;
         private readonly Vector2Int start;
 
-        public FollowPattern(DungeonLayout layout, Vector2Int start)
+        /// <param name="turnsPerStep">It rests on all but the last of them.</param>
+        public FollowPattern(DungeonLayout layout, Vector2Int start, int turnsPerStep = 2)
         {
+            Period = turnsPerStep;
             this.layout = layout;
             this.start = start;
         }
 
-        public override int Period => 2;
+        public override int Period { get; }
 
         public override Vector2Int Next(Vector2Int cell, Vector2Int playerCell, int turn)
         {
-            bool isResting = turn % 2 == 0;
+            bool isResting = turn % Period != Period - 1;
             return isResting ? cell : StepTowards(cell, layout.IsDoor(playerCell) ? start : playerCell);
         }
 

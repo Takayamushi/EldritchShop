@@ -6,6 +6,7 @@ using EldritchShop.Game;
 using EldritchShop.Rhythm;
 using EldritchShop.Shop;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -36,7 +37,7 @@ namespace EldritchShop.Tests
             yield return Advance();
             AssertIn(GamePhase.OpenShop, "Shop", 1);
 
-            for (int customer = 1; customer <= 2; customer++)
+            for (int customer = 1; customer <= flow.Day.CustomersOfDay().Length; customer++)
             {
                 yield return Advance();
                 AssertIn(GamePhase.CustomerInteraction, "Shop", 1);
@@ -62,10 +63,9 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
-        public IEnumerator ANewGameStartsWithTwoIdentifiedCuriosOnTheShelves()
+        public IEnumerator ANewGameStartsWithItsCuriosIdentifiedOnTheShelves()
         {
-            Assert.That(flow.Storage.Curios.Select(curio => curio.DisplayName),
-                Is.EquivalentTo(new[] { "Chipped Tea Bowl", "Kobold's Bell" }));
+            Assert.That(flow.Storage.Curios.Select(curio => curio.Data), Is.EquivalentTo(Money.StartingCurios));
             Assert.That(flow.Storage.Curios.All(curio => curio.IsIdentified), Is.True);
             Assert.That(flow.Storage.Shelved, Is.EqualTo(flow.Storage.Curios));
             yield return null;
@@ -87,7 +87,7 @@ namespace EldritchShop.Tests
             yield return walker.WalkTo(walker.FindTile(DungeonTile.Hazard));
             AssertIn(GamePhase.Exploration, "Dungeon", 1);
 
-            yield return walker.WaitForBeats(9);
+            yield return WaitUntilDead(walker);
             AssertIn(GamePhase.RewardOverview, "Dungeon", 1);
             Assert.That(walker.Player.enabled, Is.False, "The player can still move.");
             AssertBeatIsRunning(false);
@@ -105,7 +105,7 @@ namespace EldritchShop.Tests
             yield return walker.SpeedUp();
             yield return walker.WalkTo(walker.Layout.CurioSpots[2]);
             yield return walker.WalkTo(walker.FindTile(DungeonTile.Hazard));
-            yield return walker.WaitForBeats(9);
+            yield return WaitUntilDead(walker);
 
             AssertIn(GamePhase.RewardOverview, "Dungeon", 1);
             Assert.That(flow.LastFinds.Count, Is.EqualTo(1));
@@ -116,7 +116,8 @@ namespace EldritchShop.Tests
             Assert.That(flow.Storage.Shelved, Is.EqualTo(startingCurios));
             Assert.That(flow.Storage.Unshelved, Is.EqualTo(flow.LastFinds));
             Assert.That(flow.LastFinds[0].IsIdentified, Is.False);
-            Assert.That(flow.LastFinds[0].Data.DisplayName, Is.EqualTo("Hearth Keeper's Spoon"));
+            var dungeon = AssetDatabase.LoadAssetAtPath<DungeonData>("Assets/Data/Dungeons/FirstDreamDungeon.asset");
+            Assert.That(flow.LastFinds[0].Data, Is.SameAs(dungeon.Curios[2]));
         }
 
         [UnityTest]
@@ -131,9 +132,9 @@ namespace EldritchShop.Tests
             yield return walker.WalkTo(walker.FindTile(DungeonTile.Exit));
 
             AssertIn(GamePhase.RewardOverview, "Dungeon", 1);
-            Assert.That(flow.LastFinds.Count, Is.EqualTo(3));
+            Assert.That(flow.LastFinds.Count, Is.EqualTo(walker.Layout.CurioSpots.Count));
             string text = Object.FindFirstObjectByType<RewardOverview>().Text;
-            Assert.That(text.Split("\n- ").Length - 1, Is.EqualTo(3), text);
+            Assert.That(text.Split("\n- ").Length - 1, Is.EqualTo(walker.Layout.CurioSpots.Count), text);
         }
 
         [UnityTest]
@@ -151,14 +152,23 @@ namespace EldritchShop.Tests
 
             yield return null;
             Assert.That(Object.FindObjectsByType<CurioPickup>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length,
-                Is.EqualTo(2));
+                Is.EqualTo(firstNight.Layout.CurioSpots.Count - 1));
 
             var secondNight = new DungeonWalker();
             yield return secondNight.SpeedUp();
             yield return secondNight.WalkTo(secondNight.Layout.CurioSpots[2]);
             yield return Advance();
             Assert.That(flow.LastFinds, Is.Empty);
-            Assert.That(flow.Storage.Curios.Count, Is.EqualTo(3));
+            Assert.That(flow.Storage.Curios.Count, Is.EqualTo(Money.StartingCurios.Count + 1));
+        }
+
+        private static MoneyData Money =>
+            AssetDatabase.LoadAssetAtPath<MoneyData>("Assets/Data/Settings/Money.asset");
+
+        /// <summary>Waits on a hazard for long enough to lose all health.</summary>
+        private static IEnumerator WaitUntilDead(DungeonWalker walker)
+        {
+            yield return walker.WaitForBeats(3 * Object.FindFirstObjectByType<PlayerHealth>().Max);
         }
 
         /// <summary>Passes the first day and stops in the dungeon.</summary>

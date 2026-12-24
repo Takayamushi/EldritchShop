@@ -114,14 +114,16 @@ namespace EldritchShop.Shop
 
         /// <summary>Shows the time of day on the street and on the clock.</summary>
         /// <param name="hour">Such as 9.5 for half past nine.</param>
-        public void ShowTime(float hour, bool isStopped)
+        /// <param name="partOfDay">0 when the shop opens, 1 when it closes.</param>
+        public void ShowTime(float hour, float partOfDay, bool isStopped)
         {
-            street.ShowTime(hour);
+            street.ShowTime(partOfDay);
             clock.Show(hour, isStopped);
         }
 
         /// <param name="number">Tells customers apart until they have their own art: 0 for Solange, 1 for Dmitri.</param>
-        public void BringCustomerIn(int number) => customer.ComeIn(number);
+        /// <param name="walkSeconds">How long the way to the counter takes, and the way back.</param>
+        public void BringCustomerIn(int number, float walkSeconds) => customer.ComeIn(number, walkSeconds);
 
         public void SeeCustomerOut() => customer.Leave();
 

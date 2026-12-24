@@ -365,6 +365,7 @@ GameObject:
   - component: {fileID: 3000006}
   - component: {fileID: 3000007}
   - component: {fileID: 3000008}
+  - component: {fileID: 3000009}
   m_Layer: 0
   m_Name: Shop Day
   m_TagString: Untagged
@@ -412,13 +413,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 121bd447a8224d961931c55e2bb23f4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  evenings:
-  - "You blow out the lamp, and the room goes quiet.\nUnder the blanket, you count your breaths. One. Two.\nOn three, something in the dark is counting with you."
-  - "You leave the shop to the dark, and listen to the floorboards settle.\nThey settle in time, like slow steps.\nYou are asleep before they reach the bed."
-  - "You pull the blanket up to your chin. It smells of dust and old wood.\nOutside, the street has gone. You did not hear it leave.\nYou close your eyes, and a door opens."
-  secondsPerLine: 3.5
-  secondsToDarken: 2.5
-  secondsToFadeIn: 0.8
+  sleep: {fileID: 11400000, guid: 1b55dd4aa47349d5bf58777375d57427, type: 2}
 --- !u!114 &3000005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -438,7 +433,7 @@ MonoBehaviour:
   summary: {fileID: 3300002}
   fallingAsleep: {fileID: 3000004}
   fade: {fileID: 3000006}
-  secondsBeforeSummary: 1.2
+  bar: {fileID: 3000009}
 --- !u!114 &3000006
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -451,7 +446,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5df0620e4d954ad0fa633adf5e8e940, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  seconds: 0.6
+  look: {fileID: 11400000, guid: d8cff73e597a4b08abd7ae1fcff6ae28, type: 2}
 --- !u!114 &3000007
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -621,5 +616,17 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64ca2afd4d9371c496c65f6b4738e9f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &3000009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3000000}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0912c5ad000e4076ac8d910ce056e8bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 

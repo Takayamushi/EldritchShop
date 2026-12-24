@@ -428,7 +428,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: badc62395ef8d0f160817d3c8cc7c367, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  volume: 0.5
+  look: {fileID: 11400000, guid: d8cff73e597a4b08abd7ae1fcff6ae28, type: 2}
 --- !u!1 &1100000
 GameObject:
   m_ObjectHideFlags: 0
@@ -473,8 +473,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 33251a6c0542c90b8572830a3ea34e49, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  map: {fileID: 4900000, guid: d88b1fb07aa264c5ec636ba2d5b59864, type: 3}
-  roomSize: {x: 9, y: 7}
+  dungeon: {fileID: 11400000, guid: 9395c67a59b345a68a3858ea493a27bc, type: 2}
+  enemyData: {fileID: 11400000, guid: 39f36d2d588c44a8bb9ab81cebffee9a, type: 2}
+  look: {fileID: 11400000, guid: d8cff73e597a4b08abd7ae1fcff6ae28, type: 2}
 --- !u!1 &1200000
 GameObject:
   m_ObjectHideFlags: 0
@@ -522,7 +523,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   clock: {fileID: 1000002}
   map: {fileID: 1100002}
-  slideSeconds: 0.1
+  data: {fileID: 11400000, guid: 778873eba0c8405cbc10328788734e38, type: 2}
 --- !u!114 &1200003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -536,7 +537,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   movement: {fileID: 1200002}
-  volume: 0.3
+  look: {fileID: 11400000, guid: d8cff73e597a4b08abd7ae1fcff6ae28, type: 2}
 --- !u!1 &1300000
 GameObject:
   m_ObjectHideFlags: 0

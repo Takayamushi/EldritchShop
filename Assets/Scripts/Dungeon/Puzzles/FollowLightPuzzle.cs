@@ -11,10 +11,7 @@ namespace EldritchShop.Dungeon
         private static readonly Color WalkedColor = new Color(1f, 0.92f, 0.55f, 0.3f);
         private static readonly Color BrokenColor = new Color(0.9f, 0.25f, 0.3f, 0.5f);
 
-        [Tooltip("The first tile, counted from the bottom left of the room.")]
-        [SerializeField] private Vector2Int start;
-        [Tooltip("The way from there: U, D, L and R.")]
-        [SerializeField] private string directions;
+        [SerializeField] private FollowLightData data;
 
         private readonly List<Vector2Int> cells = new List<Vector2Int>();
         private readonly List<SpriteRenderer> lights = new List<SpriteRenderer>();
@@ -24,6 +21,8 @@ namespace EldritchShop.Dungeon
 
         /// <summary>The tile that is lit.</summary>
         public Vector2Int NextCell => cells[Mathf.Min(path.Progress, cells.Count - 1)];
+
+        protected override RoomPuzzleData PuzzleData => data;
 
         protected override void Awake()
         {
@@ -36,9 +35,9 @@ namespace EldritchShop.Dungeon
         {
             base.Start();
 
-            Vector2Int cell = ToMapCell(start);
+            Vector2Int cell = ToMapCell(data.Start);
             AddCell(cell);
-            foreach (char symbol in directions)
+            foreach (char symbol in data.Directions)
             {
                 cell += Directions.Parse(symbol);
                 AddCell(cell);

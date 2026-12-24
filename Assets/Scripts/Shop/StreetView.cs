@@ -12,13 +12,11 @@ namespace EldritchShop.Shop
 
         private static readonly Rect Area = Rect.MinMaxRect(-4.6f, -3.4f, 4.6f, 3.6f);
 
-        // The windows light up slowly between these hours.
-        private const float LampsStartHour = 14.5f;
-        private const float LampsLitHour = 16.5f;
-
-        private const float SunriseHour = 9f;
-        private const float SunsetHour = 17f;
-        private const float LateSunHour = 14f;
+        // Parts of the day: 0 is when the shop opens, 1 when it closes.
+        // The windows light up slowly between these two.
+        private const float LampsStart = 0.7f;
+        private const float LampsLit = 0.95f;
+        private const float LateSunStart = 0.62f;
 
         private static readonly Color GroundColor = new Color(0.58f, 0.52f, 0.45f);
         private static readonly Color RoofColor = new Color(0.45f, 0.32f, 0.3f);
@@ -28,13 +26,13 @@ namespace EldritchShop.Shop
         private static readonly Color LateSunColor = new Color(1f, 0.55f, 0.3f);
 
         // The light is a color laid over the houses and the ground, as strong as its alpha.
-        private static readonly (float Hour, Color Sky, Color Light)[] TimesOfDay =
+        private static readonly (float Part, Color Sky, Color Light)[] TimesOfDay =
         {
-            (9f, new Color(0.93f, 0.82f, 0.72f), new Color(1f, 0.85f, 0.6f, 0.1f)),
-            (11f, new Color(0.68f, 0.82f, 0.88f), new Color(1f, 1f, 1f, 0f)),
-            (14f, new Color(0.62f, 0.76f, 0.82f), new Color(1f, 1f, 1f, 0f)),
-            (15.5f, new Color(0.88f, 0.76f, 0.58f), new Color(1f, 0.7f, 0.35f, 0.1f)),
-            (17f, new Color(0.86f, 0.5f, 0.36f), new Color(0.55f, 0.22f, 0.35f, 0.28f))
+            (0f, new Color(0.93f, 0.82f, 0.72f), new Color(1f, 0.85f, 0.6f, 0.1f)),
+            (0.25f, new Color(0.68f, 0.82f, 0.88f), new Color(1f, 1f, 1f, 0f)),
+            (0.62f, new Color(0.62f, 0.76f, 0.82f), new Color(1f, 1f, 1f, 0f)),
+            (0.81f, new Color(0.88f, 0.76f, 0.58f), new Color(1f, 0.7f, 0.35f, 0.1f)),
+            (1f, new Color(0.86f, 0.5f, 0.36f), new Color(0.55f, 0.22f, 0.35f, 0.28f))
         };
 
         private readonly List<SpriteRenderer> windows = new List<SpriteRenderer>();
@@ -59,32 +57,31 @@ namespace EldritchShop.Shop
             tint = Draw("Light", Area, Color.clear, sortingOrder + 4);
         }
 
-        /// <param name="hour">Such as 9.5 for half past nine.</param>
-        public void ShowTime(float hour)
+        /// <param name="partOfDay">0 when the shop opens, 1 when it closes.</param>
+        public void ShowTime(float partOfDay)
         {
             int next = 1;
-            while (next < TimesOfDay.Length - 1 && hour > TimesOfDay[next].Hour)
+            while (next < TimesOfDay.Length - 1 && partOfDay > TimesOfDay[next].Part)
                 next++;
-            (float fromHour, Color fromSky, Color fromLight) = TimesOfDay[next - 1];
-            (float toHour, Color toSky, Color toLight) = TimesOfDay[next];
-            float part = Mathf.InverseLerp(fromHour, toHour, hour);
-            sky.color = Color.Lerp(fromSky, toSky, part);
-            tint.color = Color.Lerp(fromLight, toLight, part);
+            (float fromPart, Color fromSky, Color fromLight) = TimesOfDay[next - 1];
+            (float toPart, Color toSky, Color toLight) = TimesOfDay[next];
+            float blend = Mathf.InverseLerp(fromPart, toPart, partOfDay);
+            sky.color = Color.Lerp(fromSky, toSky, blend);
+            tint.color = Color.Lerp(fromLight, toLight, blend);
 
-            MoveSun(hour);
+            MoveSun(partOfDay);
 
             Color windowColor = Color.Lerp(DarkWindowColor, LitWindowColor,
-                Mathf.InverseLerp(LampsStartHour, LampsLitHour, hour));
+                Mathf.InverseLerp(LampsStart, LampsLit, partOfDay));
             foreach (SpriteRenderer window in windows)
                 window.color = windowColor;
         }
 
         /// <summary>The sun crosses the sky from the left to the right, and is highest halfway.</summary>
-        private void MoveSun(float hour)
+        private void MoveSun(float partOfDay)
         {
-            float way = Mathf.InverseLerp(SunriseHour, SunsetHour, hour);
-            var position = new Vector2(Mathf.Lerp(-3.9f, 3.9f, way), 0.9f + 1.45f * Mathf.Sin(Mathf.PI * way));
-            Color color = Color.Lerp(SunColor, LateSunColor, Mathf.InverseLerp(LateSunHour, SunsetHour, hour));
+            var position = new Vector2(Mathf.Lerp(-3.9f, 3.9f, partOfDay), 0.9f + 1.45f * Mathf.Sin(Mathf.PI * partOfDay));
+            Color color = Color.Lerp(SunColor, LateSunColor, Mathf.InverseLerp(LateSunStart, 1f, partOfDay));
             sun.transform.localPosition = position;
             sun.color = color;
             sunGlow.transform.localPosition = position;

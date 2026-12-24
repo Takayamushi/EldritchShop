@@ -20,7 +20,7 @@ namespace EldritchShop.Dungeon
         private static readonly Color MissedColor = new Color(1f, 0.15f, 0.15f);
 
         [SerializeField] private PlayerMovement movement;
-        [SerializeField, Range(0f, 1f)] private float volume = 0.3f;
+        [SerializeField] private LookAndSoundData look;
 
         private SpriteRenderer body;
         private AudioSource source;
@@ -69,7 +69,7 @@ namespace EldritchShop.Dungeon
             AudioClip sound = result == MoveResult.Moved ? movedSound
                 : result == MoveResult.Blocked ? blockedSound
                 : missedSound;
-            source.PlayOneShot(sound, volume);
+            source.PlayOneShot(sound, look.MoveVolume);
         }
 
         private void Update()

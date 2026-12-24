@@ -62,7 +62,8 @@ namespace EldritchShop.Tests
 
             Assert.That(endings, Is.EqualTo(1));
             Assert.That(health.Current, Is.EqualTo(health.Max));
-            Assert.That(map.Enemies.Count, Is.EqualTo(2), "An enemy was eliminated instead of avoided.");
+            Assert.That(map.Enemies.Count, Is.EqualTo(walker.Layout.EnemyStarts.Count),
+                "An enemy was eliminated instead of avoided.");
         }
 
         [UnityTest]
@@ -78,13 +79,13 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
-        public IEnumerator AllThreeCuriosCanBePickedUpOnce()
+        public IEnumerator EveryCurioCanBePickedUpOnce()
         {
             var run = Object.FindFirstObjectByType<DungeonRun>();
             foreach (Vector2Int spot in walker.Layout.CurioSpots)
                 yield return walker.WalkTo(spot);
 
-            Assert.That(run.FoundCurios.Count, Is.EqualTo(3));
+            Assert.That(run.FoundCurios.Count, Is.EqualTo(walker.Layout.CurioSpots.Count));
             Assert.That(run.FoundCurios, Is.Unique);
             Assert.That(map.TakeCurio(walker.Player.Cell), Is.Null, "The curio is still there.");
         }

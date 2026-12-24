@@ -6,7 +6,6 @@ namespace EldritchShop.Shop
     /// <summary>A placeholder customer who walks up to the counter, facing the player, and leaves again.</summary>
     public sealed class CustomerFigure : MonoBehaviour
     {
-        private const float WalkSeconds = 1.2f;
         private const float FarSize = 0.45f;
 
         // Where the figure shrinks to when it is far away: on the street, off to the side.
@@ -34,6 +33,7 @@ namespace EldritchShop.Shop
         // What only one of the looks has.
         private GameObject[] extras;
         private float closeness;
+        private float walkSeconds = 1f;
 
         /// <summary>Raised at the end of the walk up to the counter.</summary>
         public event Action Arrived;
@@ -96,8 +96,10 @@ namespace EldritchShop.Shop
         }
 
         /// <param name="number">Picks one of the looks.</param>
-        public void ComeIn(int number)
+        /// <param name="newWalkSeconds">How long the way to the counter takes, and the way back.</param>
+        public void ComeIn(int number, float newWalkSeconds)
         {
+            walkSeconds = newWalkSeconds;
             int look = number % Looks.Length;
             (hair.color, clothes.color) = Looks[look];
             for (int i = 0; i < extras.Length; i++)
@@ -116,7 +118,7 @@ namespace EldritchShop.Shop
             if (closeness == target)
                 return;
 
-            closeness = Mathf.MoveTowards(closeness, target, Time.deltaTime / WalkSeconds);
+            closeness = Mathf.MoveTowards(closeness, target, Time.deltaTime / walkSeconds);
             Place();
             if (IsAtCounter)
                 Arrived?.Invoke();

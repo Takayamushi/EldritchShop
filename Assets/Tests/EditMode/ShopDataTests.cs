@@ -100,7 +100,7 @@ namespace EldritchShop.Tests
             Assert.That(item.DisplayName, Is.EqualTo("Unidentified curio"));
 
             item.Identify();
-            Assert.That(item.DisplayName, Is.EqualTo("Cracked Asson"));
+            Assert.That(item.DisplayName, Is.EqualTo(item.Data.DisplayName));
         }
 
         [Test]
