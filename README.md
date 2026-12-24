@@ -20,6 +20,10 @@ Choosing a curio in the shop opens a closer look at it. Before the shop opens, a
 
 A dungeon is a text map in `Assets/Data/Dungeons`, one character for each tile. `DungeonLayout.cs` lists what each character means.
 
+## In the editor
+
+The toolbar shows next to the play button which pull request is checked out, found on GitHub by the branch. Click it to open the pull request. Unity hides it at first: right-click the toolbar and turn on *Eldritch Shop > Pull Request*.
+
 ## Where things go
 
 | Path | Contents |
@@ -44,6 +48,7 @@ A dungeon is a text map in `Assets/Data/Dungeons`, one character for each tile. 
 | `Assets/Scripts/Rhythm` | Rhythm scripts |
 | `Assets/Scripts/Dungeon` | Dungeon scripts |
 | `Assets/Scripts/Shop` | Shop scripts |
+| `Assets/Editor` | Tools for the Unity editor, not part of the game |
 | `Assets/Tests` | Tests |
 
 Images, audio, video, models and fonts are stored in Git LFS through `.gitattributes`, so run `git lfs install` once after cloning.

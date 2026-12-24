@@ -3,6 +3,7 @@
     "rootNamespace": "EldritchShop.Tests",
     "references": [
         "EldritchShop",
+        "EldritchShop.Editor",
         "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
