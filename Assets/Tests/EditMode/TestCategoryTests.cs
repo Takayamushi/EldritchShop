@@ -14,7 +14,7 @@ namespace EldritchShop.Tests
         private static readonly string[] Categories =
         {
             "Rhythm", "Dungeon", "Puzzles", "Enemies", "Shop", "Curios", "Customers", "GameFlow", "Menu", "GameData",
-            "EditorTools"
+            "EditorTools", "Video"
         };
 
         [Test]
