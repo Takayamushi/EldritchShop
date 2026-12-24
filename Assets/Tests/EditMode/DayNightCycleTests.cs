@@ -8,38 +8,43 @@ namespace EldritchShop.Tests
     public sealed class DayNightCycleTests
     {
         [Test]
-        public void ANewGameStartsOnTheFirstNight()
+        public void ANewGameStartsOnTheFirstMorning()
         {
             var cycle = new DayNightCycle();
 
-            Assert.That(cycle.Phase, Is.EqualTo(GamePhase.Exploration));
-            Assert.That(cycle.IsNight, Is.True);
+            Assert.That(cycle.Phase, Is.EqualTo(GamePhase.Preparation));
+            Assert.That(cycle.IsNight, Is.False);
             Assert.That(cycle.DayNumber, Is.EqualTo(1));
         }
 
         [Test]
-        public void OneNightAndDayLeadIntoTheNextNight()
+        public void OneDayAndNightLeadIntoTheNextDay()
         {
             var cycle = new DayNightCycle();
             var phases = new List<GamePhase>();
             cycle.PhaseChanged += phases.Add;
 
-            PlayUntilOpen(cycle);
+            cycle.OpenShop();
             cycle.ReceiveCustomer();
             cycle.SeeCustomerOut();
             cycle.ReceiveCustomer();
             cycle.SeeCustomerOut();
             cycle.CloseShop();
-            Assert.That(cycle.DayNumber, Is.EqualTo(1));
             Assert.That(cycle.CustomersToday, Is.EqualTo(2));
             cycle.GoToSleep();
+            Assert.That(cycle.IsNight, Is.True);
+            Assert.That(cycle.DayNumber, Is.EqualTo(1));
+            cycle.EndExploration();
+            Assert.That(cycle.DayNumber, Is.EqualTo(1));
+            cycle.WakeUp();
 
             Assert.That(phases, Is.EqualTo(new[]
             {
-                GamePhase.RewardOverview, GamePhase.Preparation, GamePhase.OpenShop,
+                GamePhase.OpenShop,
                 GamePhase.CustomerInteraction, GamePhase.OpenShop,
                 GamePhase.CustomerInteraction, GamePhase.OpenShop,
-                GamePhase.Closed, GamePhase.Exploration
+                GamePhase.Closed, GamePhase.Exploration,
+                GamePhase.RewardOverview, GamePhase.Preparation
             }));
             Assert.That(cycle.DayNumber, Is.EqualTo(2));
         }
@@ -50,7 +55,7 @@ namespace EldritchShop.Tests
             var cycle = new DayNightCycle();
             Assert.That(cycle.IsTimeRunning, Is.False);
 
-            PlayUntilOpen(cycle);
+            cycle.OpenShop();
             Assert.That(cycle.IsTimeRunning, Is.True);
 
             cycle.ReceiveCustomer();
@@ -64,12 +69,13 @@ namespace EldritchShop.Tests
         public void CustomersAreCountedAnewEachDay()
         {
             var cycle = new DayNightCycle();
-            PlayUntilOpen(cycle);
+            cycle.OpenShop();
             cycle.ReceiveCustomer();
             cycle.SeeCustomerOut();
             cycle.CloseShop();
             cycle.GoToSleep();
-            PlayUntilOpen(cycle);
+            cycle.EndExploration();
+            cycle.WakeUp();
 
             Assert.That(cycle.CustomersToday, Is.Zero);
         }
@@ -79,20 +85,15 @@ namespace EldritchShop.Tests
         {
             var cycle = new DayNightCycle();
 
-            Assert.That(() => cycle.OpenShop(), Throws.InstanceOf<InvalidOperationException>());
+            Assert.That(() => cycle.EndExploration(), Throws.InstanceOf<InvalidOperationException>());
+            Assert.That(() => cycle.WakeUp(), Throws.InstanceOf<InvalidOperationException>());
             Assert.That(() => cycle.GoToSleep(), Throws.InstanceOf<InvalidOperationException>());
+            Assert.That(cycle.DayNumber, Is.EqualTo(1));
 
-            PlayUntilOpen(cycle);
+            cycle.OpenShop();
             cycle.ReceiveCustomer();
             Assert.That(() => cycle.CloseShop(), Throws.InstanceOf<InvalidOperationException>());
             Assert.That(cycle.Phase, Is.EqualTo(GamePhase.CustomerInteraction));
-        }
-
-        private static void PlayUntilOpen(DayNightCycle cycle)
-        {
-            cycle.EndExploration();
-            cycle.WakeUp();
-            cycle.OpenShop();
         }
     }
 }

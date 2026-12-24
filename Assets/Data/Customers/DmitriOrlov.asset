@@ -22,3 +22,4 @@ MonoBehaviour:
     matchingCurios:
     - {fileID: 11400000, guid: da9a9527b579fde146154abec5e856af, type: 2}
     - {fileID: 11400000, guid: d2e989ecdcfde1c0902df2b046dac763, type: 2}
+    - {fileID: 11400000, guid: c57624c168dc6967ab37ceb736e41c31, type: 2}

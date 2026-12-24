@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74930211d35f1c097cb37036af20931a, type: 3}
+  m_Name: KoboldsBell
+  m_EditorClassIdentifier: 
+  displayName: "Kobold's Bell"
+  description: "A small iron bell that rings by itself when something is about to go missing."
+  originHint: "It once hung low over a doorway, too low for anyone in the house to have put it there."
+  basePrice: 25

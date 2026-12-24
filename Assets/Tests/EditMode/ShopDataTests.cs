@@ -64,6 +64,16 @@ namespace EldritchShop.Tests
         }
 
         [Test]
+        public void TheStartingCuriosFitTheCustomersOfTheFirstDay()
+        {
+            CustomerRequest solange = Load<CustomerData>("Customers/SolangePierre").Requests[0];
+            CustomerRequest dmitri = Load<CustomerData>("Customers/DmitriOrlov").Requests[0];
+
+            Assert.That(solange.IsFulfilledBy(Load<CurioData>("Curios/ChippedTeaBowl")), Is.True);
+            Assert.That(dmitri.IsFulfilledBy(Load<CurioData>("Curios/KoboldsBell")), Is.True);
+        }
+
+        [Test]
         public void ACurioHidesItsNameUntilItIsIdentified()
         {
             var item = new CurioItem(Load<CurioData>("Curios/CrackedAsson"));
@@ -83,6 +93,25 @@ namespace EldritchShop.Tests
             inventory.Add(new CurioItem(asson));
             Assert.That(inventory.HasCollected(asson), Is.True);
             Assert.That(inventory.HasCollected(Load<CurioData>("Curios/LeshysMossCharm")), Is.False);
+        }
+
+        [Test]
+        public void OnlyAnIdentifiedCurioOfThePlayerGoesOnAShelf()
+        {
+            var item = new CurioItem(Load<CurioData>("Curios/CrackedAsson"));
+            var inventory = new Inventory();
+            item.Identify();
+            Assert.That(() => inventory.PutOnShelf(item), Throws.InstanceOf<System.InvalidOperationException>());
+
+            var unidentified = new CurioItem(item.Data);
+            inventory.Add(unidentified);
+            Assert.That(() => inventory.PutOnShelf(unidentified), Throws.InstanceOf<System.InvalidOperationException>());
+
+            inventory.Add(item);
+            inventory.PutOnShelf(item);
+            Assert.That(inventory.Shelved, Is.EqualTo(new[] { item }));
+            Assert.That(inventory.Unshelved, Is.EqualTo(new[] { unidentified }));
+            Assert.That(() => inventory.PutOnShelf(item), Throws.InstanceOf<System.InvalidOperationException>());
         }
 
         private static T Load<T>(string path) where T : ScriptableObject =>

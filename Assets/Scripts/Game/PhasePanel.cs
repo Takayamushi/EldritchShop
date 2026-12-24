@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace EldritchShop.Game
 {
-    /// <summary>A placeholder that names the current phase and moves to the next one with a key.</summary>
+    /// <summary>A placeholder that names the current phase. At night it also moves to the next one with a key.</summary>
     public sealed class PhasePanel : MonoBehaviour
     {
         [SerializeField] private GameFlow flow;
@@ -25,7 +25,8 @@ namespace EldritchShop.Game
         {
             bool isPressed = Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame
                 || Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame;
-            if (isPressed)
+            // By day, the player moves on at the counter of the shop, and in bed.
+            if (isPressed && flow.Cycle.IsNight)
                 flow.Advance();
         }
 
@@ -33,7 +34,10 @@ namespace EldritchShop.Game
         {
             DayNightCycle cycle = flow.Cycle;
             string time = cycle.IsNight ? "Night" : "Day";
-            content.text = $"{time} {cycle.DayNumber}: {TextFor(phase)}\n\nEnter, or Start on a gamepad: continue";
+            string controls = cycle.IsNight
+                ? "Enter, or Start on a gamepad: continue"
+                : "Mouse, or arrows and Enter, or a gamepad: use the shop";
+            content.text = $"{time} {cycle.DayNumber}: {TextFor(phase)}\n\n{controls}";
         }
 
         private string TextFor(GamePhase phase)
@@ -45,7 +49,8 @@ namespace EldritchShop.Game
                 case GamePhase.RewardOverview:
                     return "reward overview";
                 case GamePhase.Preparation:
-                    return $"preparing the shop\nCurios in storage: {flow.Storage.Curios.Count}";
+                    return "preparing the shop\n"
+                        + $"Curios on the shelves: {flow.Storage.Shelved.Count}, on the counter: {flow.Storage.Unshelved.Count}";
                 case GamePhase.OpenShop:
                     return "the shop is open, time is running";
                 case GamePhase.CustomerInteraction:
