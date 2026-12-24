@@ -131,7 +131,7 @@ namespace EldritchShop.Tests
 
         private void AssertEliminated()
         {
-            Assert.That(map.Enemies, Does.Not.Contain(enemy));
+            Assert.That(map.Enemies, Has.No.Member(enemy));
             Assert.That(health.Current, Is.EqualTo(health.Max));
         }
     }
