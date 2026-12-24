@@ -8,6 +8,8 @@ Open `Assets/Scenes/Main.unity` and press Play. Main stays loaded: it shows the 
 
 The Puzzle Room Tester in the menu plays one puzzle room on its own. Add new puzzle rooms to `Assets/Data/PuzzleRooms/PuzzleRooms.asset` to list them there.
 
+The Day Tester in the menu starts on the second morning, with unidentified curios as if from the night before, and returns to the menu when the player falls asleep. The *Main Menu* object in the Main scene lists those curios.
+
 To add a curio or a customer, use *Assets > Create > Eldritch Shop* in `Assets/Data`. No code is needed.
 
 A new game starts on the morning of day 1. The *Game* object in the Main scene lists the curios that stand on the shelves at the start.

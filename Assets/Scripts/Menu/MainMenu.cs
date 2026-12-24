@@ -1,13 +1,17 @@
 using System.Collections.Generic;
 using System.Linq;
+using EldritchShop.Game;
+using EldritchShop.Shop;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace EldritchShop.Menu
 {
-    /// <summary>The first screen: starts a new game, or opens the selector of the Puzzle Room Tester.</summary>
+    /// <summary>The first screen: starts a new game, or one of the testers.</summary>
     public sealed class MainMenu : MonoBehaviour
     {
         private const int NewGame = 0;
+        private const int RoomTester = 1;
 
         [SerializeField] private PlaceholderMenu menu;
         [SerializeField] private PuzzleRoomTester tester;
@@ -16,6 +20,8 @@ namespace EldritchShop.Menu
         [SerializeField] private GameObject view;
         [Tooltip("Inactive in the scene. A new game starts when it is activated.")]
         [SerializeField] private GameObject game;
+        [Tooltip("What the Day Tester brings back from a made-up night.")]
+        [SerializeField] private CurioData[] dayTestFinds;
 
         private bool isSelectingRoom;
         private int lastRoom;
@@ -39,7 +45,7 @@ namespace EldritchShop.Menu
         private void ShowTitle(int selected)
         {
             isSelectingRoom = false;
-            menu.Show("Curio Shop Dreamer", new[] { "New Game", "Puzzle Room Tester" }, selected);
+            menu.Show("Curio Shop Dreamer", new[] { "New Game", "Puzzle Room Tester", "Day Tester" }, selected);
         }
 
         private void ShowRooms()
@@ -57,8 +63,10 @@ namespace EldritchShop.Menu
             {
                 if (option == NewGame)
                     StartGame();
-                else
+                else if (option == RoomTester)
                     ShowRooms();
+                else
+                    TestDay();
             }
             else if (option < roomList.Rooms.Count)
             {
@@ -73,7 +81,7 @@ namespace EldritchShop.Menu
         private void Cancel()
         {
             if (isSelectingRoom)
-                ShowTitle(NewGame + 1);
+                ShowTitle(RoomTester);
         }
 
         private void StartGame()
@@ -81,6 +89,17 @@ namespace EldritchShop.Menu
             Hide();
             game.SetActive(true);
         }
+
+        private void TestDay()
+        {
+            StartGame();
+            var flow = game.GetComponent<GameFlow>();
+            flow.DayTestEnded += Restart;
+            flow.BeginDayTest(dayTestFinds);
+        }
+
+        /// <summary>Forgets the game that was played, and returns to the title.</summary>
+        private void Restart() => SceneManager.LoadScene(gameObject.scene.name);
 
         private void PlayRoom(int room)
         {

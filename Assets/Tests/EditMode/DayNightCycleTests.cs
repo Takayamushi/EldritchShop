@@ -50,6 +50,19 @@ namespace EldritchShop.Tests
         }
 
         [Test]
+        public void AMorningCanLeadStraightToTheNext()
+        {
+            var cycle = new DayNightCycle();
+
+            cycle.SkipToNextMorning();
+            Assert.That(cycle.Phase, Is.EqualTo(GamePhase.Preparation));
+            Assert.That(cycle.DayNumber, Is.EqualTo(2));
+
+            cycle.OpenShop();
+            Assert.That(cycle.SkipToNextMorning, Throws.InstanceOf<InvalidOperationException>());
+        }
+
+        [Test]
         public void TimeRunsOnlyWhileTheShopIsOpen()
         {
             var cycle = new DayNightCycle();

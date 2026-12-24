@@ -387,3 +387,7 @@ MonoBehaviour:
   roomList: {fileID: 11400000, guid: 676802bb4ea8784203a12130298f5696, type: 2}
   view: {fileID: 519420028}
   game: {fileID: 2000000}
+  dayTestFinds:
+  - {fileID: 11400000, guid: d2e989ecdcfde1c0902df2b046dac763, type: 2}
+  - {fileID: 11400000, guid: cdbb2657ba87bf2c8226b1d7574db388, type: 2}
+  - {fileID: 11400000, guid: da9a9527b579fde146154abec5e856af, type: 2}

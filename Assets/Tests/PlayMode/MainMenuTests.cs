@@ -16,6 +16,7 @@ namespace EldritchShop.Tests
     {
         private const int NewGame = 0;
         private const int RoomTester = 1;
+        private const int DayTester = 2;
 
         private PlaceholderMenu menu;
         private PuzzleRoomTester tester;
@@ -108,6 +109,35 @@ namespace EldritchShop.Tests
 
             menu.Choose(menu.Options.Count - 1);
             Assert.That(menu.Options[NewGame], Is.EqualTo("New Game"));
+        }
+
+        [UnityTest]
+        public IEnumerator TheDayTesterPlaysOneDayWithFindsAndReturnsToTheMenu()
+        {
+            menu.Choose(DayTester);
+            var flow = Object.FindFirstObjectByType<GameFlow>();
+            yield return WaitUntil(() => !flow.IsLoading && SceneManager.GetActiveScene().name == "Shop");
+
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.Preparation));
+            Assert.That(flow.Cycle.DayNumber, Is.EqualTo(2));
+            Assert.That(flow.LastFinds.Count, Is.EqualTo(3));
+            Assert.That(flow.LastFinds.All(curio => !curio.IsIdentified), Is.True);
+            Assert.That(flow.Storage.Unshelved, Is.EqualTo(flow.LastFinds));
+
+            while (flow.Cycle.Phase != GamePhase.Exploration)
+                flow.Advance();
+            yield return WaitUntil(() => flow == null && SceneManager.sceneCount == 1);
+            yield return null;
+
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Main"));
+            menu = Object.FindFirstObjectByType<PlaceholderMenu>();
+            Assert.That(menu.enabled, Is.True);
+            menu.Choose(NewGame);
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Shop");
+
+            flow = Object.FindFirstObjectByType<GameFlow>();
+            Assert.That(flow.Cycle.DayNumber, Is.EqualTo(1));
+            Assert.That(flow.LastFinds, Is.Empty);
         }
 
         private IEnumerator PlayRoom(int room)
