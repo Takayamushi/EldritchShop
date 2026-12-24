@@ -1,0 +1,8 @@
+{
+    "name": "EldritchShop",
+    "rootNamespace": "EldritchShop",
+    "references": [
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": true
+}
