@@ -6,8 +6,7 @@ using UnityEngine;
 namespace EldritchShop.Dungeon
 {
     /// <summary>
-    /// Gives the enemies of the player's room their turns, and eliminates them. A move on the beat does that when it
-    /// brings the player onto a strike tile right beside an enemy, or from a strike tile straight into one.
+    /// Gives the enemies of the player's room their turns, and eliminates a weak one when the player steps onto it.
     /// Hears of each move before PlayerHealth does, so an eliminated enemy cannot hurt anymore.
     /// </summary>
     [DefaultExecutionOrder(-10)]
@@ -21,9 +20,9 @@ namespace EldritchShop.Dungeon
         [SerializeField] private BeatClock clock;
         [SerializeField, Range(0f, 1f)] private float volume = 0.5f;
 
-        private readonly List<Enemy> struck = new List<Enemy>();
+        private readonly List<Enemy> eliminated = new List<Enemy>();
         private AudioSource source;
-        private AudioClip strikeSound;
+        private AudioClip eliminatedSound;
         private Vector2Int playerCell;
 
         private void Awake()
@@ -32,7 +31,7 @@ namespace EldritchShop.Dungeon
             source.playOnAwake = false;
 
             // A bright note that falls away.
-            strikeSound = PlaceholderSound.Create("Strike", 0.35f, time =>
+            eliminatedSound = PlaceholderSound.Create("Enemy eliminated", 0.35f, time =>
                 Math.Sin(2 * Math.PI * (1100 - 1200 * time) * time) * Math.Exp(-time * 12) * 0.8);
         }
 
@@ -56,7 +55,7 @@ namespace EldritchShop.Dungeon
             ShowWhatComesNext();
         }
 
-        private void OnDestroy() => Destroy(strikeSound);
+        private void OnDestroy() => Destroy(eliminatedSound);
 
         private void HandleMove(MoveAttempt attempt)
         {
@@ -74,7 +73,7 @@ namespace EldritchShop.Dungeon
                 }
             }
 
-            Strike(from);
+            EliminateWeakEnemies();
             ShowWhatComesNext();
         }
 
@@ -98,28 +97,28 @@ namespace EldritchShop.Dungeon
             ShowWhatComesNext();
         }
 
-        private void Strike(Vector2Int from)
+        /// <summary>Only a move does this. A weak enemy that walks into the player still hurts.</summary>
+        private void EliminateWeakEnemies()
         {
-            struck.Clear();
+            eliminated.Clear();
             foreach (Enemy enemy in map.Enemies)
             {
-                if (map.Layout.Strikes(from, playerCell, enemy.Cell))
-                    struck.Add(enemy);
+                if (enemy.IsWeak && enemy.Cell == playerCell)
+                    eliminated.Add(enemy);
             }
 
-            foreach (Enemy enemy in struck)
+            foreach (Enemy enemy in eliminated)
             {
                 map.RemoveEnemy(enemy);
                 enemy.Vanish();
             }
 
-            if (struck.Count > 0)
-                source.PlayOneShot(strikeSound, volume);
+            if (eliminated.Count > 0)
+                source.PlayOneShot(eliminatedSound, volume);
         }
 
         private void ShowWhatComesNext()
         {
-            map.LightStrikeTiles();
             foreach (Enemy enemy in map.Enemies)
             {
                 if (IsInPlayersRoom(enemy))

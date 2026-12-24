@@ -26,50 +26,52 @@ namespace EldritchShop.Tests
         private Vector2Int corner;
 
         [UnityTest]
-        public IEnumerator SteppingOntoAStrikeTileBesideAnEnemyEliminatesIt()
+        public IEnumerator SteppingOntoAnEnemyOnAWeakSpotEliminatesIt()
         {
             yield return Enter(RouteRoom, SouthDoor);
-            yield return walker.WalkTo(corner + new Vector2Int(5, 1));
-            yield return WaitUntil(() => enemy.Cell == corner + new Vector2Int(5, 3));
+            yield return walker.WalkTo(corner + new Vector2Int(5, 2));
+            yield return WaitUntil(() => enemy.IsWeak);
+            Assert.That(enemy.Cell, Is.EqualTo(corner + new Vector2Int(5, 3)));
 
             yield return walker.Move(Vector2Int.up);
             AssertEliminated();
 
-            // Its way is free now.
-            yield return walker.Move(Vector2Int.up);
+            // The rest of its route is safe now.
             yield return walker.WaitForBeats(8);
             Assert.That(health.Current, Is.EqualTo(health.Max));
         }
 
         [UnityTest]
-        public IEnumerator AStrikeTileDoesNothingWhileTheEnemyIsAway()
-        {
-            yield return Enter(RouteRoom, SouthDoor);
-            yield return walker.WalkTo(corner + new Vector2Int(5, 1));
-            yield return WaitUntil(() => enemy.Cell == corner + new Vector2Int(3, 3));
-
-            yield return walker.Move(Vector2Int.up);
-            Assert.That(map.Enemies, Does.Contain(enemy));
-        }
-
-        [UnityTest]
-        public IEnumerator WalkingIntoAnEnemyFromAPlainTileOnlyHurts()
+        public IEnumerator SteppingOntoAnEnemyBesideAWeakSpotOnlyHurts()
         {
             yield return Enter(RouteRoom, SouthDoor);
             yield return walker.WalkTo(corner + new Vector2Int(8, 3));
             yield return WaitUntil(() => enemy.Cell == corner + new Vector2Int(7, 3));
 
+            Assert.That(enemy.IsWeak, Is.False);
             yield return walker.Move(Vector2Int.left);
             Assert.That(health.Current, Is.EqualTo(health.Max - 1));
-            Assert.That(map.Enemies, Does.Contain(enemy));
+            Assert.That(map.Enemies, Has.Member(enemy));
         }
 
         [UnityTest]
-        public IEnumerator AFollowerCanBeLuredToAStrikeTileAndEliminated()
+        public IEnumerator AWeakEnemyThatWalksIntoThePlayerStillHurts()
+        {
+            yield return Enter(RouteRoom, SouthDoor);
+            yield return walker.WalkTo(corner + new Vector2Int(5, 3));
+            yield return WaitUntil(() => health.Current < health.Max);
+
+            Assert.That(map.Enemies, Has.Member(enemy));
+        }
+
+        [UnityTest]
+        public IEnumerator AFollowerCanBeLuredOntoAWeakSpotAndEliminated()
         {
             yield return Enter(FollowerRoom, WestDoor);
-            yield return walker.WalkTo(corner + new Vector2Int(3, 3));
-            yield return WaitUntil(() => DungeonLayout.AreAdjacent(enemy.Cell, walker.Player.Cell));
+
+            // The weak spot is on its way here.
+            yield return walker.WalkTo(corner + new Vector2Int(3, 2));
+            yield return WaitUntil(() => enemy.IsWeak);
 
             yield return walker.Move(enemy.Cell - walker.Player.Cell);
             AssertEliminated();
@@ -83,7 +85,7 @@ namespace EldritchShop.Tests
             yield return WaitUntil(() => health.Current < health.Max);
 
             Assert.That(enemy.Cell, Is.EqualTo(walker.Player.Cell));
-            Assert.That(map.Enemies, Does.Contain(enemy));
+            Assert.That(map.Enemies, Has.Member(enemy));
         }
 
         [UnityTest]

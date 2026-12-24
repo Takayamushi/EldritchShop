@@ -20,7 +20,7 @@ namespace EldritchShop.Dungeon
         protected static bool CanEnter(DungeonLayout layout, Vector2Int cell)
         {
             DungeonTile tile = layout.TileAt(cell);
-            return (tile == DungeonTile.Floor || tile == DungeonTile.Strike) && !layout.IsDoor(cell);
+            return (tile == DungeonTile.Floor || tile == DungeonTile.WeakSpot) && !layout.IsDoor(cell);
         }
     }
 }

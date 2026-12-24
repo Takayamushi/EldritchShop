@@ -28,12 +28,10 @@ namespace EldritchShop.Dungeon
         [SerializeField] private Color hazardColor = new Color(0.85f, 0.25f, 0.30f);
         [SerializeField] private Color exitColor = new Color(0.95f, 0.80f, 0.35f);
 
-        [SerializeField] private Color strikeColor = new Color(0.9f, 0.95f, 1f);
+        [SerializeField] private Color weakSpotColor = new Color(0.55f, 1f, 0.9f);
 
         private readonly Dictionary<Vector2Int, GameObject> rooms = new Dictionary<Vector2Int, GameObject>();
         private readonly Dictionary<Vector2Int, SpriteRenderer> doors = new Dictionary<Vector2Int, SpriteRenderer>();
-        private readonly Dictionary<Vector2Int, SpriteRenderer> strikeTiles =
-            new Dictionary<Vector2Int, SpriteRenderer>();
         private readonly HashSet<Vector2Int> shutRooms = new HashSet<Vector2Int>();
         private readonly List<Enemy> enemies = new List<Enemy>();
         private readonly Dictionary<Vector2Int, CurioPickup> pickups = new Dictionary<Vector2Int, CurioPickup>();
@@ -72,8 +70,6 @@ namespace EldritchShop.Dungeon
                     : new RoutePattern(Layout, cell, enemyRoutes[i]);
                 enemies.Add(Enemy.Create(this, cell, pattern, rooms[Layout.RoomOf(cell)].transform));
             }
-
-            LightStrikeTiles();
         }
 
         public Vector3 CellToWorld(Vector2Int cell) => transform.TransformPoint(new Vector2(cell.x, cell.y));
@@ -115,17 +111,6 @@ namespace EldritchShop.Dungeon
         /// <summary>The enemy can no longer hurt. Its object is left for the caller.</summary>
         public void RemoveEnemy(Enemy enemy) => enemies.Remove(enemy);
 
-        /// <summary>Lights each strike tile that has an enemy right beside it.</summary>
-        public void LightStrikeTiles()
-        {
-            foreach (KeyValuePair<Vector2Int, SpriteRenderer> tile in strikeTiles)
-            {
-                Color color = strikeColor;
-                color.a = enemies.Exists(enemy => DungeonLayout.AreAdjacent(enemy.Cell, tile.Key)) ? 0.95f : 0.2f;
-                tile.Value.color = color;
-            }
-        }
-
         /// <summary>Takes the curio on a cell off the map. Returns null when there is none.</summary>
         public CurioData TakeCurio(Vector2Int cell)
         {
@@ -162,27 +147,25 @@ namespace EldritchShop.Dungeon
                         doors.Add(cell, tile);
                     if (Layout.TileAt(cell) == DungeonTile.Hazard)
                         PlaceholderSprite.Create("Hazard", parent.transform, cell, new Vector2(0.6f, 0.6f), hazardColor, 1);
-                    if (Layout.TileAt(cell) == DungeonTile.Strike)
-                        strikeTiles.Add(cell, BuildStrikeTile(cell, parent.transform));
+                    if (Layout.TileAt(cell) == DungeonTile.WeakSpot)
+                        BuildWeakSpot(cell, parent.transform);
                 }
             }
 
             return parent;
         }
 
-        /// <summary>A ring around a middle that lights up.</summary>
-        private SpriteRenderer BuildStrikeTile(Vector2Int cell, Transform parent)
+        /// <summary>A glow on the floor with a ring around it, which stays visible around an enemy.</summary>
+        private void BuildWeakSpot(Vector2Int cell, Transform parent)
         {
-            Color ringColor = strikeColor;
-            ringColor.a = 0.5f;
-            PlaceholderSprite.Create("Strike Ring", parent, cell, new Vector2(0.9f, 0.9f), ringColor, 1).sprite =
+            Color glowColor = weakSpotColor;
+            glowColor.a = 0.6f;
+            PlaceholderSprite.Create("Weak Spot Ring", parent, cell, new Vector2(0.96f, 0.96f), weakSpotColor, 1).sprite =
                 PlaceholderSprite.Circle;
-            PlaceholderSprite.Create("Strike Floor", parent, cell, new Vector2(0.78f, 0.78f), floorColor, 2).sprite =
+            PlaceholderSprite.Create("Weak Spot Floor", parent, cell, new Vector2(0.84f, 0.84f), floorColor, 2).sprite =
                 PlaceholderSprite.Circle;
-            SpriteRenderer middle = PlaceholderSprite.Create("Strike Light", parent, cell, new Vector2(0.62f, 0.62f),
-                strikeColor, 3);
-            middle.sprite = PlaceholderSprite.Circle;
-            return middle;
+            PlaceholderSprite.Create("Weak Spot Glow", parent, cell, new Vector2(0.84f, 0.84f), glowColor, 3).sprite =
+                PlaceholderSprite.Glow;
         }
 
         private Color ColorOf(Vector2Int cell)

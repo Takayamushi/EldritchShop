@@ -261,12 +261,11 @@ namespace EldritchShop.Tests
             return null;
         }
 
-        /// <summary>One beat and the enemy's turn after it. Fails when the player would be blocked, hurt or strike.</summary>
+        /// <summary>One beat and the enemy's turn after it. Fails when the player would be blocked or touch the enemy.</summary>
         private bool TryStep(Moment moment, Vector2Int direction, Vector2Int target, out Moment next)
         {
             next = default;
-            bool isWaiting = direction == Vector2Int.zero;
-            Vector2Int cell = isWaiting ? moment.Player : Layout.Step(moment.Player, direction);
+            Vector2Int cell = direction == Vector2Int.zero ? moment.Player : Layout.Step(moment.Player, direction);
             if (!Layout.IsWalkable(cell) || cell != target && Layout.TileAt(cell) == DungeonTile.Hazard)
                 return false;
 
@@ -276,8 +275,7 @@ namespace EldritchShop.Tests
                 Enemy enemy = EnemyIn(Layout.RoomOf(cell));
                 moment = new Moment(cell, enemy, enemy == null ? default : enemy.StartCell, 0);
             }
-            else if (moment.Enemy != null && (cell == moment.EnemyCell
-                || !isWaiting && Layout.Strikes(moment.Player, cell, moment.EnemyCell)))
+            else if (moment.Enemy != null && cell == moment.EnemyCell)
             {
                 return false;
             }

@@ -3,23 +3,29 @@ using UnityEngine;
 namespace EldritchShop.Dungeon
 {
     /// <summary>
-    /// Hurts on contact and moves by its pattern. Placeholder art: it bounces on the beat, and its eyes look
-    /// to where it goes next, or are half shut when it is about to rest.
+    /// Hurts on contact and moves by its pattern. On a weak spot it is weak, and the player can step onto it.
+    /// Placeholder art: it bounces on the beat, and its eyes look to where it goes next, or are half shut when it is
+    /// about to rest. A weak enemy is pale and small, and trembles.
     /// </summary>
     public sealed class Enemy : MonoBehaviour
     {
         private const float BodySize = 0.75f;
+        private const float WeakBodySize = 0.5f;
+        private const float TrembleDistance = 0.04f;
+        private const float TremblesPerSecond = 14f;
         private const float BounceSeconds = 0.2f;
         private const float VanishSeconds = 0.35f;
 
         private static readonly Color RouteColor = new Color(0.75f, 0.35f, 0.85f);
         private static readonly Color FollowColor = new Color(0.95f, 0.5f, 0.25f);
+        private static readonly Color WeakColor = new Color(0.8f, 1f, 0.95f);
         private static readonly Color PupilColor = new Color(0.1f, 0.05f, 0.15f);
 
         private readonly Transform[] eyes = new Transform[2];
         private readonly Transform[] pupils = new Transform[2];
         private DungeonMap map;
-        private Transform body;
+        private SpriteRenderer body;
+        private Color color;
         private SpriteRenderer burst;
         private Vector3 slideFrom;
         private Vector3 slideTo;
@@ -31,6 +37,9 @@ namespace EldritchShop.Dungeon
 
         /// <summary>The tile the enemy is on. It changes at once, while the sprite slides to it.</summary>
         public Vector2Int Cell { get; private set; }
+
+        /// <summary>The player can eliminate it now by stepping onto it.</summary>
+        public bool IsWeak => map.Layout.TileAt(Cell) == DungeonTile.WeakSpot;
 
         /// <summary>Where it is whenever the player enters the room.</summary>
         public Vector2Int StartCell { get; private set; }
@@ -106,30 +115,37 @@ namespace EldritchShop.Dungeon
             if (isVanishing)
             {
                 vanishProgress = Mathf.Min(1f, vanishProgress + Time.deltaTime / VanishSeconds);
-                body.localScale = BodySize * (1f - vanishProgress) * Vector3.one;
-                body.localRotation = Quaternion.Euler(0f, 0f, 180f * vanishProgress);
+                body.transform.localScale = WeakBodySize * (1f - vanishProgress) * Vector3.one;
+                body.transform.localRotation = Quaternion.Euler(0f, 0f, 180f * vanishProgress);
                 burst.transform.localScale = Mathf.Lerp(0.6f, 2f, vanishProgress) * Vector3.one;
                 burst.color = new Color(1f, 1f, 1f, 0.7f * (1f - vanishProgress));
             }
-            else if (bounceProgress < 1f)
+            else
             {
                 bounceProgress = Mathf.Min(1f, bounceProgress + Time.deltaTime / BounceSeconds);
-                float arc = Mathf.Sin(bounceProgress * Mathf.PI);
-                body.localScale = new Vector3(BodySize * (1f + 0.15f * arc), BodySize * (1f - 0.15f * arc), 1f);
+                Pose(0.15f * Mathf.Sin(bounceProgress * Mathf.PI));
             }
+        }
+
+        private void Pose(float squash)
+        {
+            float size = IsWeak ? WeakBodySize : BodySize;
+            float tremble = IsWeak ? TrembleDistance * Mathf.Sin(Time.time * TremblesPerSecond * 2f * Mathf.PI) : 0f;
+            body.color = IsWeak ? WeakColor : color;
+            body.transform.localPosition = new Vector3(tremble, 0f, 0f);
+            body.transform.localScale = new Vector3(size * (1f + squash), size * (1f - squash), 1f);
         }
 
         private void Draw(bool isFollowing)
         {
-            SpriteRenderer shape = PlaceholderSprite.Create("Body", transform, Vector2.zero,
-                new Vector2(BodySize, BodySize), isFollowing ? FollowColor : RouteColor, 9);
+            color = isFollowing ? FollowColor : RouteColor;
+            body = PlaceholderSprite.Create("Body", transform, Vector2.zero, new Vector2(BodySize, BodySize), color, 9);
             if (isFollowing)
-                shape.sprite = PlaceholderSprite.Circle;
-            body = shape.transform;
+                body.sprite = PlaceholderSprite.Circle;
 
             for (int i = 0; i < eyes.Length; i++)
             {
-                SpriteRenderer eye = PlaceholderSprite.Create("Eye", body, new Vector2(i == 0 ? -0.2f : 0.2f, 0.08f),
+                SpriteRenderer eye = PlaceholderSprite.Create("Eye", body.transform, new Vector2(i == 0 ? -0.2f : 0.2f, 0.08f),
                     new Vector2(0.28f, 0.28f), Color.white, 10);
                 eye.sprite = PlaceholderSprite.Circle;
                 eyes[i] = eye.transform;

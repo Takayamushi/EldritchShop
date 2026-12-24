@@ -10,8 +10,8 @@ namespace EldritchShop.Dungeon
         Floor,
         Hazard,
 
-        /// <summary>From here the player can eliminate an enemy.</summary>
-        Strike,
+        /// <summary>An enemy is weak while it stands here.</summary>
+        WeakSpot,
 
         Exit
     }
@@ -21,7 +21,7 @@ namespace EldritchShop.Dungeon
     /// The map is divided into rooms of one size, and two rooms are connected where both have an opening
     /// in the wall between them.
     /// <para>
-    /// '#' is a wall, '.' floor, '^' a hazard, '+' a strike tile, 'X' the exit, 'P' where the player starts,
+    /// '#' is a wall, '.' floor, '^' a hazard, '+' a weak spot, 'X' the exit, 'P' where the player starts,
     /// 'E' where an enemy starts and 'C' a spot for a curio. A block of only walls is not a room.
     /// </para>
     /// </summary>
@@ -83,16 +83,6 @@ namespace EldritchShop.Dungeon
                 && IsWalkable(beyond) && RoomOf(beyond) != RoomOf(next);
             return leavesRoom ? beyond : next;
         }
-
-        /// <summary>
-        /// Whether a move eliminates an enemy: it ends on a strike tile right beside the enemy,
-        /// or goes from a strike tile straight into it.
-        /// </summary>
-        public bool Strikes(Vector2Int from, Vector2Int to, Vector2Int enemy) =>
-            TileAt(to) == DungeonTile.Strike && AreAdjacent(to, enemy)
-            || TileAt(from) == DungeonTile.Strike && to == enemy;
-
-        public static bool AreAdjacent(Vector2Int a, Vector2Int b) => (a - b).sqrMagnitude == 1;
 
         public static DungeonLayout Parse(string text, Vector2Int roomSize)
         {
@@ -165,7 +155,7 @@ namespace EldritchShop.Dungeon
                     tiles[cell.x, cell.y] = DungeonTile.Hazard;
                     break;
                 case '+':
-                    tiles[cell.x, cell.y] = DungeonTile.Strike;
+                    tiles[cell.x, cell.y] = DungeonTile.WeakSpot;
                     break;
                 case 'X':
                     tiles[cell.x, cell.y] = DungeonTile.Exit;
