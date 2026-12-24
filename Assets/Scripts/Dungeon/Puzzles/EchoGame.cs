@@ -6,89 +6,101 @@ namespace EldritchShop.Dungeon
 {
     public enum EchoResult
     {
-        /// <summary>The round is still going on.</summary>
-        None,
-        Passed,
-        Failed
+        /// <summary>It was not the player's turn.</summary>
+        Ignored,
+        Right,
+        Wrong,
+        RoundPassed
     }
 
     /// <summary>
-    /// Rounds of a pattern that is shown for one bar and repeated by the player in the next.
-    /// A round with a mistake is shown again.
+    /// Rounds of a pattern that is shown one direction per beat and then repeated by the player.
+    /// The player can take their time: only the order counts. After a mistake the round is shown again,
+    /// and also when the player does nothing for a while.
     /// </summary>
     public sealed class EchoGame
     {
-        public const int BeatsPerBar = 4;
+        /// <summary>Beats between entering, or the end of a round, and the next pattern.</summary>
+        private const int PauseBeats = 2;
 
-        /// <summary>Beats between entering the room and the first pattern, at the least.</summary>
-        private const int LeadInBeats = 2;
+        private const int PatienceBeats = 8;
 
         private readonly List<Vector2Int[]> rounds = new List<Vector2Int[]>();
-        private readonly Vector2Int[] answers = new Vector2Int[BeatsPerBar];
-        private int round;
         private int firstBeat;
+        private int lastActiveBeat;
 
-        /// <param name="patterns">Four beats each, written as U, D, L, R, or - for a rest.</param>
+        /// <param name="patterns">Written as U, D, L and R.</param>
         public EchoGame(IEnumerable<string> patterns)
         {
             foreach (string pattern in patterns)
             {
-                if (pattern.Length != BeatsPerBar)
-                    throw new FormatException($"The pattern '{pattern}' does not have {BeatsPerBar} beats.");
-                rounds.Add(Array.ConvertAll(pattern.ToCharArray(),
-                    symbol => symbol == '-' ? Vector2Int.zero : Directions.Parse(symbol)));
+                if (string.IsNullOrEmpty(pattern))
+                    throw new FormatException("A pattern is empty.");
+                rounds.Add(Array.ConvertAll(pattern.ToCharArray(), Directions.Parse));
             }
         }
 
-        public bool IsComplete => round == rounds.Count;
+        public int RoundCount => rounds.Count;
+
+        /// <summary>The round being played, counted from 0.</summary>
+        public int Round { get; private set; }
+
+        /// <summary>How many directions of this round the player has repeated.</summary>
+        public int Progress { get; private set; }
+
+        public bool IsComplete => Round == rounds.Count;
+
+        public IReadOnlyList<Vector2Int> Pattern => rounds[Round];
+
+        /// <summary>The direction that the player has to answer with next.</summary>
+        public Vector2Int Expected => Pattern[Progress];
 
         public void Begin(int beat)
         {
-            round = 0;
-            firstBeat = (beat + LeadInBeats + BeatsPerBar - 1) / BeatsPerBar * BeatsPerBar;
-            Array.Clear(answers, 0, answers.Length);
+            Round = 0;
+            ShowFrom(beat + PauseBeats);
         }
 
-        /// <summary>The direction that the room shows on a beat, or zero.</summary>
-        public Vector2Int ShownOn(int beat)
+        /// <summary>How many directions of the pattern have been shown by a beat.</summary>
+        public int ShownCount(int beat) =>
+            IsComplete ? 0 : Math.Max(0, Math.Min(Pattern.Count, beat - firstBeat + 1));
+
+        public bool IsPlayersTurn(int beat) => !IsComplete && beat >= firstBeat + Pattern.Count;
+
+        public EchoResult Answer(Vector2Int direction, int beat)
         {
-            int slot = beat - firstBeat;
-            return !IsComplete && slot >= 0 && slot < BeatsPerBar ? rounds[round][slot] : Vector2Int.zero;
+            if (!IsPlayersTurn(beat))
+                return EchoResult.Ignored;
+
+            if (direction != Expected)
+            {
+                ShowFrom(beat + PauseBeats);
+                return EchoResult.Wrong;
+            }
+
+            Progress++;
+            lastActiveBeat = beat;
+            if (Progress < Pattern.Count)
+                return EchoResult.Right;
+
+            Round++;
+            if (!IsComplete)
+                ShowFrom(beat + PauseBeats);
+            return EchoResult.RoundPassed;
         }
 
-        /// <summary>True on the beats of the player's turn.</summary>
-        public bool IsPlayersTurn(int beat)
+        /// <summary>A beat was reached. Shows the pattern again when the player has waited for long.</summary>
+        public void Tick(int beat)
         {
-            int slot = beat - firstBeat - BeatsPerBar;
-            return !IsComplete && slot >= 0 && slot < BeatsPerBar;
+            if (IsPlayersTurn(beat) && beat > lastActiveBeat + PatienceBeats)
+                ShowFrom(beat);
         }
 
-        /// <summary>The direction to answer with on a beat of the player's turn. Zero is a rest.</summary>
-        public Vector2Int ExpectedOn(int beat) =>
-            IsPlayersTurn(beat) ? rounds[round][beat - firstBeat - BeatsPerBar] : Vector2Int.zero;
-
-        /// <summary>Records an input of the player's turn. Returns whether it was right.</summary>
-        public bool Answer(Vector2Int direction, int beat)
+        private void ShowFrom(int beat)
         {
-            answers[beat - firstBeat - BeatsPerBar] = direction;
-            return direction == ExpectedOn(beat);
-        }
-
-        /// <summary>A beat was reached. Ends the round when the player's turn is over.</summary>
-        public EchoResult Tick(int beat)
-        {
-            if (IsComplete || beat < firstBeat + 2 * BeatsPerBar)
-                return EchoResult.None;
-
-            bool isRight = true;
-            for (int i = 0; i < BeatsPerBar; i++)
-                isRight &= answers[i] == rounds[round][i];
-
-            if (isRight)
-                round++;
-            firstBeat += 2 * BeatsPerBar;
-            Array.Clear(answers, 0, answers.Length);
-            return isRight ? EchoResult.Passed : EchoResult.Failed;
+            Progress = 0;
+            firstBeat = beat;
+            lastActiveBeat = beat + Pattern.Count - 1;
         }
     }
 }

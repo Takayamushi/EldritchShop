@@ -50,49 +50,66 @@ namespace EldritchShop.Tests
         [Test]
         public void TheEchoShowsAPatternAndThenWaitsForTheAnswer()
         {
-            var game = new EchoGame(new[] { "L-R-" });
+            var game = new EchoGame(new[] { "LR" });
             game.Begin(3);
 
-            Assert.That(game.ShownOn(4), Is.EqualTo(Vector2Int.zero), "Entering is too close to the next bar.");
-            Assert.That(game.ShownOn(8), Is.EqualTo(Vector2Int.left));
-            Assert.That(game.ShownOn(9), Is.EqualTo(Vector2Int.zero));
-            Assert.That(game.ShownOn(10), Is.EqualTo(Vector2Int.right));
-            Assert.That(game.IsPlayersTurn(11), Is.False);
-            Assert.That(game.IsPlayersTurn(12), Is.True);
-            Assert.That(game.ExpectedOn(14), Is.EqualTo(Vector2Int.right));
-            Assert.That(game.IsPlayersTurn(16), Is.False);
+            Assert.That(game.ShownCount(4), Is.Zero);
+            Assert.That(game.ShownCount(5), Is.EqualTo(1));
+            Assert.That(game.ShownCount(6), Is.EqualTo(2));
+            Assert.That(game.Answer(Vector2Int.right, 6), Is.EqualTo(EchoResult.Ignored), "The pattern is still shown.");
+            Assert.That(game.IsPlayersTurn(6), Is.False);
+            Assert.That(game.IsPlayersTurn(7), Is.True);
         }
 
         [Test]
-        public void TheEchoMovesOnAfterARightAnswerAndRepeatsAfterAWrongOne()
+        public void TheEchoAcceptsAnAnswerWithPauses()
         {
-            var game = new EchoGame(new[] { "L-R-", "UDUD" });
+            var game = new EchoGame(new[] { "LR", "UD" });
             game.Begin(0);
 
-            game.Answer(Vector2Int.left, 8);
-            Assert.That(game.Tick(12), Is.EqualTo(EchoResult.Failed), "The second direction is missing.");
-            Assert.That(game.ShownOn(12), Is.EqualTo(Vector2Int.left));
-
-            game.Answer(Vector2Int.left, 16);
-            game.Answer(Vector2Int.up, 17);
-            game.Answer(Vector2Int.right, 18);
-            Assert.That(game.Tick(20), Is.EqualTo(EchoResult.Failed), "There was a move on a rest.");
-
-            game.Answer(Vector2Int.left, 24);
-            game.Answer(Vector2Int.right, 26);
-            Assert.That(game.Tick(27), Is.EqualTo(EchoResult.None));
-            Assert.That(game.Tick(28), Is.EqualTo(EchoResult.Passed));
-            Assert.That(game.ShownOn(28), Is.EqualTo(Vector2Int.up));
+            Assert.That(game.Answer(Vector2Int.left, 7), Is.EqualTo(EchoResult.Right));
+            game.Tick(12);
+            Assert.That(game.Answer(Vector2Int.right, 12), Is.EqualTo(EchoResult.RoundPassed));
             Assert.That(game.IsComplete, Is.False);
 
-            for (int beat = 32; beat < 36; beat++)
-                Assert.That(game.Answer(game.ExpectedOn(beat), beat), Is.True);
-            Assert.That(game.Tick(36), Is.EqualTo(EchoResult.Passed));
+            Assert.That(game.ShownCount(13), Is.Zero);
+            Assert.That(game.ShownCount(14), Is.EqualTo(1));
+            Assert.That(game.Answer(Vector2Int.up, 16), Is.EqualTo(EchoResult.Right));
+            Assert.That(game.Answer(Vector2Int.down, 17), Is.EqualTo(EchoResult.RoundPassed));
             Assert.That(game.IsComplete, Is.True);
         }
 
-        [TestCase("LR")]
-        [TestCase("L?R-")]
+        [Test]
+        public void TheEchoShowsTheSameRoundAgainAfterAMistake()
+        {
+            var game = new EchoGame(new[] { "LR", "UD" });
+            game.Begin(0);
+            game.Answer(Vector2Int.left, 4);
+            game.Answer(Vector2Int.right, 5);
+
+            Assert.That(game.Answer(Vector2Int.up, 9), Is.EqualTo(EchoResult.Right));
+            Assert.That(game.Answer(Vector2Int.up, 10), Is.EqualTo(EchoResult.Wrong));
+            Assert.That(game.Round, Is.EqualTo(1));
+            Assert.That(game.Progress, Is.Zero);
+            Assert.That(game.IsPlayersTurn(11), Is.False);
+            Assert.That(game.ShownCount(12), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TheEchoShowsThePatternAgainWhenThePlayerWaitsForLong()
+        {
+            var game = new EchoGame(new[] { "LR" });
+            game.Begin(0);
+
+            game.Tick(11);
+            Assert.That(game.IsPlayersTurn(11), Is.True);
+            game.Tick(12);
+            Assert.That(game.IsPlayersTurn(12), Is.False);
+            Assert.That(game.ShownCount(12), Is.EqualTo(1));
+        }
+
+        [TestCase("")]
+        [TestCase("L?R")]
         public void TheEchoRejectsABrokenPattern(string pattern)
         {
             Assert.That(() => new EchoGame(new[] { pattern }), Throws.InstanceOf<FormatException>());

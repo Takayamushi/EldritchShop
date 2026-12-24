@@ -141,9 +141,8 @@ namespace EldritchShop.Tests
         private IEnumerator AnswerEcho(EchoPuzzle echo)
         {
             int beat = clock.Judge(Time.realtimeSinceStartupAsDouble).Beat;
-            Vector2Int expected = echo.ExpectedOn(beat);
-            if (expected != Vector2Int.zero)
-                yield return Try(expected);
+            if (echo.IsPlayersTurn(beat))
+                yield return Try(echo.Expected);
             else
                 yield return WaitForBeat(beat + 1);
         }

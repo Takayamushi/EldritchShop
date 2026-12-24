@@ -2,10 +2,13 @@ using UnityEngine;
 
 namespace EldritchShop.Dungeon
 {
-    /// <summary>A white square, one unit wide, to tint until there is art.</summary>
+    /// <summary>White shapes, one unit wide, to tint until there is art.</summary>
     public static class PlaceholderSprite
     {
+        private const int ArrowPixels = 64;
+
         private static Sprite square;
+        private static Sprite arrow;
 
         public static Sprite Square
         {
@@ -19,6 +22,34 @@ namespace EldritchShop.Dungeon
                 }
 
                 return square;
+            }
+        }
+
+        /// <summary>An arrow that points up.</summary>
+        public static Sprite Arrow
+        {
+            get
+            {
+                if (arrow == null)
+                {
+                    var texture = new Texture2D(ArrowPixels, ArrowPixels) { wrapMode = TextureWrapMode.Clamp };
+                    for (int y = 0; y < ArrowPixels; y++)
+                    {
+                        // The head narrows from the full width in the middle to a point at the top.
+                        float halfWidth = y < ArrowPixels / 2 ? ArrowPixels / 6f : ArrowPixels - y;
+                        for (int x = 0; x < ArrowPixels; x++)
+                        {
+                            bool isInside = Mathf.Abs(x + 0.5f - ArrowPixels / 2f) <= halfWidth;
+                            texture.SetPixel(x, y, isInside ? Color.white : new Color(1f, 1f, 1f, 0f));
+                        }
+                    }
+
+                    texture.Apply();
+                    arrow = Sprite.Create(texture, new Rect(0, 0, ArrowPixels, ArrowPixels), new Vector2(0.5f, 0.5f),
+                        ArrowPixels);
+                }
+
+                return arrow;
             }
         }
 

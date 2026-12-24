@@ -831,11 +831,11 @@ MonoBehaviour:
   clock: {fileID: 1000002}
   room: {x: 0, y: 1}
   volume: 0.4
-  center: {x: 5, y: 3}
+  display: {x: 5, y: 6}
   patterns:
-  - L-R-
-  - U-RD
-  - LURD
+  - LR
+  - URL
+  - DLUR
 --- !u!1 &1900000
 GameObject:
   m_ObjectHideFlags: 0
