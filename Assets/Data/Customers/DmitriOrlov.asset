@@ -31,5 +31,6 @@ MonoBehaviour:
     wrongCurioLine: "That? The spirit would laugh at me, and so would my grandmother. Show me something else."
   offerLine: "I am no fool, though. {offer} coins."
   tooMuchLine: "{price}! For that, my grandmother bought a whole goat. {offer}, because you have an honest face."
+  firstPriceLine: "{price}? Nobody takes the first price! My grandmother would disown me. {offer} coins."
   soldLine: "{price} coins. My grandmother would have paid less, but she is not here. Good day!"
   outOfPatienceLine: "{price} coins! My grandmother would have walked out long ago. So do I!"

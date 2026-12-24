@@ -145,7 +145,8 @@ namespace EldritchShop.Game
                     Hours.Skip(Cycle.CustomersToday);
                     if (IsAnotherCustomerComing)
                     {
-                        Haggling = new Haggling(haggling, UnityEngine.Random.value);
+                        Haggling = new Haggling(haggling,
+                            customersOfDay[Cycle.CustomersToday].HagglingStyle, UnityEngine.Random.value);
                         Cycle.ReceiveCustomer();
                     }
                     else

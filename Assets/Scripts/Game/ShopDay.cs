@@ -285,9 +285,13 @@ namespace EldritchShop.Game
             }
 
             shop.ShowMood(CustomerMood.Displeased);
-            if (answer == HagglingAnswer.Refused)
+            if (answer != HagglingAnswer.OutOfPatience)
             {
-                Haggle(flow.CurrentCustomer.TooMuchLine(price, haggling.Offer), AskForMore);
+                CustomerData customer = flow.CurrentCustomer;
+                string line = answer == HagglingAnswer.RefusedFirstPrice
+                    ? customer.FirstPriceLine(price, haggling.Offer)
+                    : customer.TooMuchLine(price, haggling.Offer);
+                Haggle(line, AskForMore);
                 return;
             }
 

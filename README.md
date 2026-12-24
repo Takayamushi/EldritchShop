@@ -18,7 +18,7 @@ By day, the player looks out over the counter of the shop, which leads on to the
 
 Choosing a curio in the shop opens a closer look at it. Before the shop opens, an unidentified curio can be identified there for a fee. The *Game* object in the Main scene holds the fee and the coins of a new game.
 
-During a visit, choosing a curio on a shelf offers it to the customer. If it fits the request, the customer names a price, and the player can take it or ask for more until the customer runs out of patience. `Assets/Data/Settings/Haggling.asset` holds the values.
+During a visit, choosing a curio on a shelf offers it to the customer. If it fits the request, the customer names a price, and the player can take it or ask for more until the customer runs out of patience. `Assets/Data/Settings/Haggling.asset` holds the values, one set for each haggling style, and each customer has a style: an easy one opens high and is patient, a harder one opens low, loses patience sooner and never takes the first price.
 
 A dungeon is a text map in `Assets/Data/Dungeons`, one character for each tile. `DungeonLayout.cs` lists what each character means.
 
