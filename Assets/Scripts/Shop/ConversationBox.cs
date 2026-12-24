@@ -7,7 +7,8 @@ namespace EldritchShop.Shop
 {
     /// <summary>
     /// A placeholder box on the counter where a customer speaks, one line at a time. The last line comes with
-    /// options to choose from, for the mouse, the keyboard and a gamepad.
+    /// options to choose from, for the mouse, the keyboard and a gamepad. While haggling, the options are stacked,
+    /// and one of them is a bar to set a price on.
     /// Hidden while it is disabled.
     /// </summary>
     public sealed class ConversationBox : MonoBehaviour
@@ -15,12 +16,9 @@ namespace EldritchShop.Shop
         private const float NavigateThreshold = 0.5f;
         private const int NoOption = -1;
 
-        // An option that is adjusted keeps changing while the direction, or the mouse on an arrow, is held.
+        // The price keeps changing while left or right is held.
         private const float SecondsBeforeRepeat = 0.4f;
         private const float SecondsBetweenRepeats = 0.08f;
-
-        // How much of the adjustable option each of its two arrows takes.
-        private const float ArrowPart = 0.2f;
 
         // In pixels on a screen that is 1080 high. The left edge is counted from the middle of the screen.
         private const float Left = -624f;
@@ -37,6 +35,21 @@ namespace EldritchShop.Shop
         private const float OptionHeight = 42f;
         private const float OptionSpacing = 16f;
         private const float HintHeight = 32f;
+
+        // The taller box with the price bar, from the top: the line, the bar, the other options and a hint.
+        private const float StackedHeight = 400f;
+        private const float StackedTextHeight = 84f;
+        private const float StackedLeft = 24f;
+        private const float BarTop = 118f;
+        private const float BarHeight = 126f;
+        private const float RowHeight = 48f;
+        private const float RowSpacing = 8f;
+        private const float TrackInset = 40f;
+        private const float TrackTop = 68f;
+        private const float TrackHeight = 10f;
+        private const float KnobSize = 32f;
+        private const float AskWidth = 110f;
+        private const int MostTicks = 40;
         private const float PatienceRight = 28f;
         private const float PatienceLabelWidth = 118f;
         private const float PointSize = 22f;
@@ -49,6 +62,8 @@ namespace EldritchShop.Shop
         private static readonly Color OptionBackColor = new Color(0.2f, 0.2f, 0.22f);
         private static readonly Color HintColor = new Color(0.62f, 0.6f, 0.65f);
         private static readonly Color LostPointColor = new Color(0.42f, 0.4f, 0.33f);
+        private static readonly Color TrackColor = new Color(0.34f, 0.33f, 0.25f);
+        private static readonly Color TickColor = new Color(0.54f, 0.52f, 0.44f);
         private static readonly Color SelectedBackColor = new Color(0.29f, 0.23f, 0.11f);
 
         private readonly List<string> lines = new List<string>();
@@ -60,8 +75,8 @@ namespace EldritchShop.Shop
         private Vector2 lastPointer;
         private bool isNavigating;
         private float nextAdjustment;
-        private float nextPointerAdjustment;
-        private int adjustable = NoOption;
+        private bool isDragging;
+        private int priceOption = NoOption;
         private int shownFrame;
         private int line;
         private GUIStyle style;
@@ -69,7 +84,7 @@ namespace EldritchShop.Shop
         /// <summary>The number of the option, counted from 0.</summary>
         public event Action<int> Chosen;
 
-        /// <summary>The adjustable option goes one step up (1) or down (-1).</summary>
+        /// <summary>The player wants the price on the bar this many coins higher, or lower if negative.</summary>
         public event Action<int> Adjusted;
 
         public bool IsOpen => enabled;
@@ -90,6 +105,19 @@ namespace EldritchShop.Shop
 
         public int MostPatience { get; private set; }
 
+        /// <summary>Where the price bar begins: what the customer offers.</summary>
+        public int Offer { get; private set; }
+
+        /// <summary>The price on the bar.</summary>
+        public int Price { get; private set; }
+
+        /// <summary>Where the price bar ends.</summary>
+        public int HighestPrice { get; private set; }
+
+        private bool HasPriceBar => priceOption != NoOption;
+
+        private float BoxHeight => HasPriceBar ? StackedHeight : Height;
+
         private void Awake()
         {
             useGUILayout = false;
@@ -107,14 +135,16 @@ namespace EldritchShop.Shop
             // An input that led here, or that is still held, is not meant for the conversation.
             shownFrame = Time.frameCount;
             isNavigating = true;
+            isDragging = false;
             lastPointer = point.ReadValue<Vector2>();
         }
 
         /// <param name="newLines">At least one.</param>
         /// <param name="selected">The option that is selected at first.</param>
-        /// <param name="newAdjustable">The number of an option that holds a value to adjust, or -1 for none.</param>
+        /// <param name="newPriceOption">The number of the option that is a price bar, or -1 for none.
+        /// Set its prices with <see cref="ShowPrice"/>.</param>
         public void Open(string speaker, IEnumerable<string> newLines, IEnumerable<string> newOptions, int selected = 0,
-            int newAdjustable = NoOption)
+            int newPriceOption = NoOption)
         {
             Speaker = speaker;
             lines.Clear();
@@ -123,9 +153,9 @@ namespace EldritchShop.Shop
             options.AddRange(newOptions);
             line = 0;
             Selected = selected;
-            adjustable = newAdjustable;
+            priceOption = newPriceOption;
             nextAdjustment = float.PositiveInfinity;
-            nextPointerAdjustment = float.PositiveInfinity;
+            isDragging = false;
             MostPatience = 0;
             enabled = true;
         }
@@ -146,10 +176,17 @@ namespace EldritchShop.Shop
             MostPatience = most;
         }
 
-        /// <summary>Changes the text of an option, such as the value of the adjustable one.</summary>
-        public void Rename(int option, string text) => options[option] = text;
+        /// <summary>Sets what the price bar shows.</summary>
+        /// <param name="label">The text of its option.</param>
+        public void ShowPrice(string label, int offer, int price, int highest)
+        {
+            options[priceOption] = label;
+            Offer = offer;
+            Price = price;
+            HighestPrice = highest;
+        }
 
-        /// <param name="step">1 for up, -1 for down.</param>
+        /// <param name="step">Coins up, or down if negative.</param>
         public void Adjust(int step) => Adjusted?.Invoke(step);
 
         public void Choose(int option) => Chosen?.Invoke(option);
@@ -172,22 +209,23 @@ namespace EldritchShop.Shop
             // A pointer that rests on an option leaves the selection to the other devices.
             Vector2 pointer = point.ReadValue<Vector2>();
             int pointedAt = OptionAt(pointer);
-            if (pointedAt != NoOption && pointer != lastPointer)
+            if (pointedAt != NoOption && pointer != lastPointer && !isDragging)
                 Selected = pointedAt;
             lastPointer = pointer;
 
-            int arrow = pointedAt != NoOption && pointedAt == adjustable ? ArrowAt(pointer) : 0;
             if (submit.WasPressedThisFrame())
                 Choose(Selected);
-            else if (click.WasPressedThisFrame() && pointedAt != NoOption && arrow == 0)
-                Choose(pointedAt);
-            else
-                AdjustWithPointer(arrow);
+            else if (click.WasPressedThisFrame() && pointedAt != NoOption)
+                Click(pointedAt, pointer);
+
+            isDragging &= click.IsPressed();
+            if (isDragging)
+                DragPrice(pointer.x);
         }
 
         /// <summary>
-        /// Left and right adjust the adjustable option while it is selected. Otherwise they go to the next option,
-        /// which up and down always do.
+        /// The options in a row are walked through in any direction. With a price bar they are stacked: up and down
+        /// walk through them, and left and right only change the price, while the bar is selected.
         /// </summary>
         private void NavigateOptions(Vector2 direction)
         {
@@ -198,13 +236,14 @@ namespace EldritchShop.Shop
 
             bool isHorizontal = Mathf.Abs(direction.x) >= Mathf.Abs(direction.y);
             int step = isHorizontal ? direction.x > 0f ? 1 : -1 : direction.y > 0f ? -1 : 1;
-            bool isAdjusting = isHorizontal && Selected == adjustable;
+            bool isForPrice = isHorizontal && HasPriceBar;
+            bool isAdjusting = isForPrice && Selected == priceOption;
             if (!wasNavigating)
             {
                 nextAdjustment = isAdjusting ? Time.unscaledTime + SecondsBeforeRepeat : float.PositiveInfinity;
                 if (isAdjusting)
                     Adjust(step);
-                else
+                else if (!isForPrice)
                     Selected = Mathf.Clamp(Selected + step, 0, options.Count - 1);
             }
             else if (isAdjusting && Time.unscaledTime >= nextAdjustment)
@@ -214,25 +253,29 @@ namespace EldritchShop.Shop
             }
         }
 
-        /// <param name="arrow">The arrow under the pointer: 1 for up, -1 for down, 0 for none.</param>
-        private void AdjustWithPointer(int arrow)
+        /// <summary>On the price bar, a click only asks on its button. Elsewhere it sets the price, and can drag.</summary>
+        private void Click(int option, Vector2 pointer)
         {
-            if (click.WasPressedThisFrame())
-                nextPointerAdjustment = arrow == 0 ? float.PositiveInfinity : Time.unscaledTime + SecondsBeforeRepeat;
-            else if (arrow != 0 && click.IsPressed() && Time.unscaledTime >= nextPointerAdjustment)
-                nextPointerAdjustment = Time.unscaledTime + SecondsBetweenRepeats;
-            else
+            var position = new Vector2(pointer.x, Screen.height - pointer.y);
+            if (option != priceOption || AskOnScreen().Contains(position))
+            {
+                Choose(option);
                 return;
+            }
 
-            if (arrow != 0)
-                Adjust(arrow);
+            // A click a little above or below the thin track is meant for it too.
+            float reach = KnobSize * Screen.height / 1080f;
+            Rect track = TrackOnScreen();
+            isDragging = position.y >= track.center.y - reach && position.y <= track.center.y + reach;
         }
 
-        private int ArrowAt(Vector2 pointer)
+        private void DragPrice(float x)
         {
-            Rect option = OptionOnScreen(adjustable);
-            float part = (pointer.x - option.xMin) / option.width;
-            return part < ArrowPart ? -1 : part > 1f - ArrowPart ? 1 : 0;
+            Rect track = TrackOnScreen();
+            float part = Mathf.Clamp01((x - track.xMin) / track.width);
+            int step = Mathf.RoundToInt(Mathf.Lerp(Offer, HighestPrice, part)) - Price;
+            if (step != 0)
+                Adjust(step);
         }
 
         private int OptionAt(Vector2 pointer)
@@ -249,8 +292,28 @@ namespace EldritchShop.Shop
         }
 
         /// <summary>The place of an option in pixels, counted from the top left of the screen.</summary>
-        public Rect OptionOnScreen(int option) => OnScreen(Padding + option * (OptionWidth + OptionSpacing),
-            Height - OptionSpacing - OptionHeight, OptionWidth, OptionHeight);
+        public Rect OptionOnScreen(int option)
+        {
+            if (!HasPriceBar)
+            {
+                return OnScreen(Padding + option * (OptionWidth + OptionSpacing), Height - OptionSpacing - OptionHeight,
+                    OptionWidth, OptionHeight);
+            }
+
+            float top = BarTop;
+            for (int i = 0; i < option; i++)
+                top += RowHeightOf(i) + RowSpacing;
+            return OnScreen(StackedLeft, top, Width - 2f * StackedLeft, RowHeightOf(option));
+        }
+
+        /// <summary>The line of the price bar, in pixels, counted from the top left of the screen.</summary>
+        public Rect TrackOnScreen() => OnScreen(StackedLeft + TrackInset, BarTop + TrackTop,
+            Width - 2f * (StackedLeft + TrackInset), TrackHeight);
+
+        /// <summary>The button on the price bar that asks for the price, for the mouse.</summary>
+        public Rect AskOnScreen() => OnScreen(Width - StackedLeft - TrackInset - AskWidth, BarTop + 8f, AskWidth, 38f);
+
+        private float RowHeightOf(int option) => option == priceOption ? BarHeight : RowHeight;
 
         private void OnGUI()
         {
@@ -258,7 +321,7 @@ namespace EldritchShop.Shop
                 style = new GUIStyle(GUI.skin.label);
 
             float unit = Screen.height / 1080f;
-            Rect box = OnScreen(0f, 0f, Width, Height);
+            Rect box = OnScreen(0f, 0f, Width, BoxHeight);
             DrawRounded(box, BackColor, 14f * unit);
             DrawRounded(box, HighlightColor, 14f * unit, 3f * unit);
 
@@ -273,21 +336,12 @@ namespace EldritchShop.Shop
 
             DrawPatience(unit);
 
-            bool hasHint = IsAtLastLine && adjustable != NoOption;
-            float textHeight = hasHint ? TextHeight - HintHeight : TextHeight;
+            float textHeight = HasPriceBar ? StackedTextHeight : TextHeight;
             WriteText(OnScreen(Padding, TextTop, Width - 2f * Padding, textHeight), $"\u201c{Text}\u201d", unit);
-            if (hasHint)
-            {
-                string hint = Selected == adjustable
-                    ? "Left and right: change the price.   Up and down: other choices."
-                    : string.Empty;
-                Write(OnScreen(Padding, TextTop + textHeight, Width - 2f * Padding, HintHeight), hint, 22f * unit,
-                    TextAnchor.MiddleLeft, HintColor);
-            }
 
             if (!IsAtLastLine)
             {
-                Write(OnScreen(Width - 226f, Height - 46f, 200f, 32f), "Enter \u25bc", 22f * unit,
+                Write(OnScreen(Width - 226f, BoxHeight - 46f, 200f, 32f), "Enter \u25bc", 22f * unit,
                     TextAnchor.MiddleRight, HighlightColor);
                 return;
             }
@@ -299,9 +353,58 @@ namespace EldritchShop.Shop
                 DrawRounded(area, isSelected ? SelectedBackColor : OptionBackColor, 8f * unit);
                 if (isSelected)
                     DrawRounded(area, HighlightColor, 8f * unit, 2f * unit);
-                string label = i == adjustable ? $"<  {options[i]}  >" : options[i];
-                Write(area, label, 28f * unit, TextAnchor.MiddleCenter, isSelected ? HighlightColor : OptionColor);
+                if (i == priceOption)
+                    DrawPriceBar(isSelected, unit);
+                else
+                    Write(area, options[i], 28f * unit, TextAnchor.MiddleCenter, isSelected ? HighlightColor : OptionColor);
             }
+
+            if (HasPriceBar)
+            {
+                Write(OnScreen(Padding, BoxHeight - HintHeight - 6f, Width - 2f * Padding, HintHeight),
+                    "Up and down: move.   Left and right: change the price.   Enter: choose.", 22f * unit,
+                    TextAnchor.MiddleLeft, HintColor);
+            }
+        }
+
+        private void DrawPriceBar(bool isSelected, float unit)
+        {
+            Color accent = isSelected ? HighlightColor : OptionColor;
+            float left = StackedLeft + TrackInset;
+            float length = Width - 2f * left;
+            float part = HighestPrice > Offer ? (Price - Offer) / (float)(HighestPrice - Offer) : 1f;
+            float knob = left + part * length;
+
+            Write(OnScreen(left, BarTop + 8f, 200f, 36f), "Your price", 24f * unit, TextAnchor.MiddleLeft, accent);
+            // The price follows the knob, but stays clear of the texts beside it.
+            float priceCenter = Mathf.Clamp(knob, left + 200f, left + length - AskWidth - 60f);
+            style.fontStyle = FontStyle.Bold;
+            Write(OnScreen(priceCenter - 60f, BarTop + 8f, 120f, 40f), Price.ToString(), 34f * unit,
+                TextAnchor.MiddleCenter, accent);
+            style.fontStyle = FontStyle.Normal;
+
+            Rect ask = AskOnScreen();
+            DrawRounded(ask, OptionBackColor, 8f * unit);
+            DrawRounded(ask, accent, 8f * unit, 2f * unit);
+            Write(ask, "Ask", 26f * unit, TextAnchor.MiddleCenter, accent);
+
+            DrawRounded(TrackOnScreen(), TrackColor, TrackHeight / 2f * unit);
+            DrawRounded(OnScreen(left, BarTop + TrackTop, part * length, TrackHeight), accent, TrackHeight / 2f * unit);
+            int coins = HighestPrice - Offer;
+            for (int i = 0; coins <= MostTicks && i <= coins; i++)
+            {
+                DrawRounded(OnScreen(left + length * i / coins - 1f, BarTop + TrackTop + 14f, 2f, 8f), TickColor, 0f);
+            }
+
+            Rect handle = OnScreen(knob - KnobSize / 2f, BarTop + TrackTop + (TrackHeight - KnobSize) / 2f, KnobSize,
+                KnobSize);
+            DrawRounded(handle, accent, KnobSize / 2f * unit);
+            DrawRounded(handle, NameColor, KnobSize / 2f * unit, 4f * unit);
+
+            Write(OnScreen(left, BarTop + 92f, 300f, 28f), $"Offer: {Offer}", 22f * unit, TextAnchor.MiddleLeft,
+                OptionColor);
+            Write(OnScreen(left + length - 300f, BarTop + 92f, 300f, 28f), $"Most: {HighestPrice}", 22f * unit,
+                TextAnchor.MiddleRight, OptionColor);
         }
 
         private void DrawPatience(float unit)
@@ -351,11 +454,11 @@ namespace EldritchShop.Shop
         }
 
         /// <summary>Turns a place in the box into pixels on the screen.</summary>
-        private static Rect OnScreen(float x, float y, float width, float height)
+        private Rect OnScreen(float x, float y, float width, float height)
         {
             float unit = Screen.height / 1080f;
             return new Rect(Screen.width / 2f + (Left + x) * unit,
-                Screen.height - (BottomMargin + Height - y) * unit, width * unit, height * unit);
+                Screen.height - (BottomMargin + BoxHeight - y) * unit, width * unit, height * unit);
         }
 
         /// <param name="border">The thickness of an outline, or 0 to fill the area.</param>

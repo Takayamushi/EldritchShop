@@ -16,8 +16,8 @@ namespace EldritchShop.Game
         private const int SeeOut = 1;
 
         // The options while haggling.
-        private const int TakeOffer = 0;
-        private const int AskForMore = 1;
+        private const int AskForMore = 0;
+        private const int TakeOffer = 1;
         private const int NoOption = -1;
 
         [SerializeField] private ShopView shop;
@@ -174,14 +174,14 @@ namespace EldritchShop.Game
         private void Say(IEnumerable<string> lines, int selected, params (string Label, Action Do)[] options) =>
             Say(lines, selected, NoOption, options);
 
-        /// <param name="adjustable">The option that holds the price to ask for, or -1 for none.</param>
-        private void Say(IEnumerable<string> lines, int selected, int adjustable, params (string Label, Action Do)[] options)
+        /// <param name="priceOption">The option that sets the price to ask for, or -1 for none.</param>
+        private void Say(IEnumerable<string> lines, int selected, int priceOption, params (string Label, Action Do)[] options)
         {
             StopSelecting();
             answers.Clear();
             answers.AddRange(options.Select(option => option.Do));
             conversation.Open(flow.CurrentCustomer.DisplayName, lines, options.Select(option => option.Label), selected,
-                adjustable);
+                priceOption);
         }
 
         private void Answer(int option) => answers[option]();
@@ -252,11 +252,12 @@ namespace EldritchShop.Game
             if (haggling.CanAsk)
             {
                 price = haggling.HighestAsk;
-                Say(new[] { line }, selected, AskForMore, take, (AskOption(), Ask), putBack);
+                Say(new[] { line }, selected, AskForMore, (AskOption(), Ask), take, putBack);
+                ShowPrice();
             }
             else
             {
-                Say(new[] { line }, TakeOffer, take, putBack);
+                Say(new[] { line }, 0, take, putBack);
             }
 
             conversation.ShowPatience(haggling.Patience, haggling.MostPatience);
@@ -267,8 +268,11 @@ namespace EldritchShop.Game
         private void AdjustPrice(int step)
         {
             price = Mathf.Clamp(price + step, flow.Haggling.Offer + 1, flow.Haggling.HighestAsk);
-            conversation.Rename(AskForMore, AskOption());
+            ShowPrice();
         }
+
+        private void ShowPrice() =>
+            conversation.ShowPrice(AskOption(), flow.Haggling.Offer, price, flow.Haggling.HighestAsk);
 
         private void Ask()
         {

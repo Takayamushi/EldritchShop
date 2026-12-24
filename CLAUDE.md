@@ -21,7 +21,7 @@ Paths below are under `Assets/Scripts` unless they say otherwise.
 - Views: `ShopView` (seller's view, shelves), `StreetView` (street and its light), `BedroomView`, `FallingAsleep`
 - Selecting: `ShopSelection` (mouse, keys, gamepad), `ShopSpot` (a selectable place), `SpotNavigation` (arrow keys)
 - Curios: `CurioData` (definition), `CurioItem` (one owned), `Inventory`, `Identification`, `CurioPanel` (identify, price, shelve, offer)
-- Customers: `CustomerData` (requests, lines, haggling style), `CustomerFigure` (walks, mood), `ConversationBox` (lines, options, patience)
+- Customers: `CustomerData` (requests, lines, haggling style), `CustomerFigure` (walks, mood), `ConversationBox` (lines, options, patience, price bar)
 - Haggling: `Haggling` (rules of one visit, no scene), `HagglingData` (its values); `Game/ShopDay` leads through it
 - Other: `Wallet`, `ShopClock`; values in `MoneyData`, `SleepData`
 

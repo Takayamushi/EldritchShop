@@ -39,8 +39,8 @@ namespace EldritchShop.Shop
 
         private static readonly Rect Opening = Rect.MinMaxRect(-4.45f, -3.1f, 4.45f, 3.4f);
         private static readonly Rect CurioSpace = new Rect(-6f, -4.6f, 4.2f, 1.2f);
-        // Beside the customer, above the conversation.
-        private static readonly Rect OfferedCurio = new Rect(2.46f, -2.83f, ShelvedCurioSize, ShelvedCurioSize);
+        // Beside the customer, above the conversation, also when it is tall with a price bar.
+        private static readonly Rect OfferedCurio = new Rect(2.46f, -0.74f, ShelvedCurioSize, ShelvedCurioSize);
         private static readonly Vector2 ClockPosition = new Vector2(5.5f, -3.15f);
 
         private static readonly Color WallColor = new Color(0.34f, 0.2f, 0.12f);

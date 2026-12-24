@@ -26,8 +26,8 @@ namespace EldritchShop.Tests
         private const int SeeOut = 1;
 
         // The options while haggling.
-        private const int TakeOffer = 0;
-        private const int AskForMore = 1;
+        private const int AskForMore = 0;
+        private const int TakeOffer = 1;
         private const int PutItBack = 2;
 
         private readonly List<CurioData> createdCurios = new List<CurioData>();
@@ -1112,7 +1112,7 @@ namespace EldritchShop.Tests
             Assert.That(conversation.Text, Does.Contain(flow.CurrentRequest.RightCurioLine));
             Assert.That(conversation.Text, Does.Contain(flow.CurrentCustomer.OfferLine(offer)));
             Assert.That(conversation.Options,
-                Is.EqualTo(new[] { $"Take {offer} coins", $"Ask for {haggling.HighestAsk} coins", "Put it back" }));
+                Is.EqualTo(new[] { $"Ask for {haggling.HighestAsk} coins", $"Take {offer} coins", "Put it back" }));
             Assert.That(conversation.MostPatience, Is.EqualTo(haggling.MostPatience));
             Assert.That(conversation.Patience, Is.EqualTo(haggling.MostPatience));
             int coins = flow.Wallet.Coins;
@@ -1226,24 +1226,72 @@ namespace EldritchShop.Tests
             Offer(StartingCurio(true));
             int highest = flow.Haggling.HighestAsk;
             yield return WaitFrames(2);
+            Assert.That(conversation.Selected, Is.EqualTo(TakeOffer), "A held key must not ask for a price.");
+
+            // The price bar lies above the offer.
+            yield return Press(gamepad, GamepadButton.DpadUp);
+            Assert.That(conversation.Selected, Is.EqualTo(AskForMore));
+
+            yield return Press(gamepad, GamepadButton.DpadLeft);
+            Assert.That(conversation.Selected, Is.EqualTo(AskForMore));
+            Assert.That(conversation.Price, Is.EqualTo(highest - 1));
+            Assert.That(conversation.Options[AskForMore], Is.EqualTo($"Ask for {highest - 1} coins"));
+
+            yield return Press(gamepad, GamepadButton.DpadRight);
+            Assert.That(conversation.Price, Is.EqualTo(highest));
+
+            yield return Press(gamepad, GamepadButton.DpadDown);
             Assert.That(conversation.Selected, Is.EqualTo(TakeOffer));
 
-            yield return Send(gamepad, new GamepadState(GamepadButton.DpadRight));
-            Assert.That(conversation.Selected, Is.EqualTo(AskForMore));
-            yield return Send(gamepad, new GamepadState());
+            // Left and right are only for the price.
+            yield return Press(gamepad, GamepadButton.DpadRight);
+            yield return Press(gamepad, GamepadButton.DpadLeft);
+            Assert.That(conversation.Selected, Is.EqualTo(TakeOffer));
+            Assert.That(conversation.Price, Is.EqualTo(highest));
 
-            // On the price, left lowers it instead of going back.
-            yield return Send(gamepad, new GamepadState(GamepadButton.DpadLeft));
-            Assert.That(conversation.Selected, Is.EqualTo(AskForMore));
-            Assert.That(conversation.Options[AskForMore], Is.EqualTo($"Ask for {highest - 1} coins"));
-            yield return Send(gamepad, new GamepadState());
-
-            yield return Send(gamepad, new GamepadState(GamepadButton.DpadDown));
+            yield return Press(gamepad, GamepadButton.DpadDown);
             Assert.That(conversation.Selected, Is.EqualTo(PutItBack));
-            yield return Send(gamepad, new GamepadState());
+        }
 
-            yield return Send(gamepad, new GamepadState(GamepadButton.DpadUp));
-            Assert.That(conversation.Selected, Is.EqualTo(AskForMore));
+        [UnityTest]
+        [Category("Customers")]
+        public IEnumerator AMouseCanSetThePriceOnTheBarAndAskForIt()
+        {
+            EnterShop();
+            (Gamepad _, Mouse mouse) = AddAGamepadAndAMouse();
+            yield return MeetTheFirstCustomerAndLookAround();
+            Offer(StartingCurio(true));
+            int lowest = flow.Haggling.Offer + 1;
+            int highest = flow.Haggling.HighestAsk;
+            yield return WaitFrames(2);
+            Rect track = conversation.TrackOnScreen();
+            var start = new Vector2(track.xMin + 1f, Screen.height - track.center.y);
+            var end = new Vector2(track.xMax - 1f, start.y);
+
+            // A click on the track sets the price, and holding drags it. Neither asks for it.
+            yield return Send(mouse, new MouseState { position = start });
+            yield return Send(mouse, new MouseState { position = start }.WithButton(MouseButton.Left));
+            Assert.That(conversation.Price, Is.EqualTo(lowest));
+            yield return Send(mouse, new MouseState { position = end }.WithButton(MouseButton.Left));
+            Assert.That(conversation.Price, Is.EqualTo(highest));
+            yield return Send(mouse, new MouseState { position = start }.WithButton(MouseButton.Left));
+            yield return Send(mouse, new MouseState { position = start });
+            Assert.That(conversation.Price, Is.EqualTo(lowest));
+            Assert.That(flow.Sales.CuriosSold, Is.Zero);
+            int coins = flow.Wallet.Coins;
+
+            Rect ask = conversation.AskOnScreen();
+            var onAsk = new Vector2(ask.center.x, Screen.height - ask.center.y);
+            yield return Send(mouse, new MouseState { position = onAsk });
+            yield return Send(mouse, new MouseState { position = onAsk }.WithButton(MouseButton.Left));
+            yield return Send(mouse, new MouseState { position = onAsk });
+
+            Assert.That(flow.Wallet.Coins, Is.EqualTo(coins + lowest));
+        }
+
+        private static IEnumerator Press(Gamepad gamepad, GamepadButton button)
+        {
+            yield return Send(gamepad, new GamepadState(button));
             yield return Send(gamepad, new GamepadState());
         }
 
