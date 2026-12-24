@@ -17,6 +17,9 @@ namespace EldritchShop.Dungeon
         [SerializeField] private Vector2Int roomSize = new Vector2Int(11, 7);
         [Tooltip("One for each 'C' on the map, in reading order: rows from top to bottom, each from left to right.")]
         [SerializeField] private CurioData[] curios = Array.Empty<CurioData>();
+        [Tooltip("One for each 'E' on the map, in the same order. A route such as LLRR is walked over and over, "
+            + "and has to end where it starts. An enemy without a route follows the player.")]
+        [SerializeField] private string[] enemyRoutes = Array.Empty<string>();
         [SerializeField] private Color floorColor = new Color(0.20f, 0.19f, 0.30f);
         [SerializeField] private Color floorAlternateColor = new Color(0.23f, 0.22f, 0.34f);
         [SerializeField] private Color wallColor = new Color(0.08f, 0.07f, 0.13f);
@@ -25,6 +28,8 @@ namespace EldritchShop.Dungeon
         [SerializeField] private Color hazardColor = new Color(0.85f, 0.25f, 0.30f);
         [SerializeField] private Color exitColor = new Color(0.95f, 0.80f, 0.35f);
 
+        [SerializeField] private Color weakSpotColor = new Color(0.55f, 1f, 0.9f);
+
         private readonly Dictionary<Vector2Int, GameObject> rooms = new Dictionary<Vector2Int, GameObject>();
         private readonly Dictionary<Vector2Int, SpriteRenderer> doors = new Dictionary<Vector2Int, SpriteRenderer>();
         private readonly HashSet<Vector2Int> shutRooms = new HashSet<Vector2Int>();
@@ -32,6 +37,9 @@ namespace EldritchShop.Dungeon
         private readonly Dictionary<Vector2Int, CurioPickup> pickups = new Dictionary<Vector2Int, CurioPickup>();
 
         public DungeonLayout Layout { get; private set; }
+
+        /// <summary>The enemies that have not been eliminated.</summary>
+        public IReadOnlyList<Enemy> Enemies => enemies;
 
         private void Awake()
         {
@@ -50,8 +58,18 @@ namespace EldritchShop.Dungeon
                 pickups.Add(cell, CurioPickup.Create(curios[i], CellToWorld(cell), rooms[Layout.RoomOf(cell)].transform));
             }
 
-            foreach (Vector2Int cell in Layout.EnemyStarts)
-                enemies.Add(Enemy.Create(this, cell, rooms[Layout.RoomOf(cell)].transform));
+            if (enemyRoutes.Length != Layout.EnemyStarts.Count)
+                throw new InvalidOperationException(
+                    $"The map has {Layout.EnemyStarts.Count} enemies, but {enemyRoutes.Length} routes are set.");
+
+            for (int i = 0; i < enemyRoutes.Length; i++)
+            {
+                Vector2Int cell = Layout.EnemyStarts[i];
+                EnemyPattern pattern = string.IsNullOrEmpty(enemyRoutes[i])
+                    ? new FollowPattern(Layout, cell)
+                    : new RoutePattern(Layout, cell, enemyRoutes[i]);
+                enemies.Add(Enemy.Create(this, cell, pattern, rooms[Layout.RoomOf(cell)].transform));
+            }
         }
 
         public Vector3 CellToWorld(Vector2Int cell) => transform.TransformPoint(new Vector2(cell.x, cell.y));
@@ -90,6 +108,9 @@ namespace EldritchShop.Dungeon
         public bool IsHarmful(Vector2Int cell) =>
             Layout.TileAt(cell) == DungeonTile.Hazard || enemies.Exists(enemy => enemy.Cell == cell);
 
+        /// <summary>The enemy can no longer hurt. Its object is left for the caller.</summary>
+        public void RemoveEnemy(Enemy enemy) => enemies.Remove(enemy);
+
         /// <summary>Takes the curio on a cell off the map. Returns null when there is none.</summary>
         public CurioData TakeCurio(Vector2Int cell)
         {
@@ -126,10 +147,25 @@ namespace EldritchShop.Dungeon
                         doors.Add(cell, tile);
                     if (Layout.TileAt(cell) == DungeonTile.Hazard)
                         PlaceholderSprite.Create("Hazard", parent.transform, cell, new Vector2(0.6f, 0.6f), hazardColor, 1);
+                    if (Layout.TileAt(cell) == DungeonTile.WeakSpot)
+                        BuildWeakSpot(cell, parent.transform);
                 }
             }
 
             return parent;
+        }
+
+        /// <summary>A glow on the floor with a ring around it, which stays visible around an enemy.</summary>
+        private void BuildWeakSpot(Vector2Int cell, Transform parent)
+        {
+            Color glowColor = weakSpotColor;
+            glowColor.a = 0.6f;
+            PlaceholderSprite.Create("Weak Spot Ring", parent, cell, new Vector2(0.96f, 0.96f), weakSpotColor, 1).sprite =
+                PlaceholderSprite.Circle;
+            PlaceholderSprite.Create("Weak Spot Floor", parent, cell, new Vector2(0.84f, 0.84f), floorColor, 2).sprite =
+                PlaceholderSprite.Circle;
+            PlaceholderSprite.Create("Weak Spot Glow", parent, cell, new Vector2(0.84f, 0.84f), glowColor, 3).sprite =
+                PlaceholderSprite.Glow;
         }
 
         private Color ColorOf(Vector2Int cell)

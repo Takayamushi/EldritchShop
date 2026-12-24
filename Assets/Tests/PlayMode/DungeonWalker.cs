@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using EldritchShop.Dungeon;
 using EldritchShop.Rhythm;
 using NUnit.Framework;
@@ -16,8 +17,13 @@ namespace EldritchShop.Tests
         private static readonly Vector2Int[] Directions =
             { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
 
+        private static readonly Vector2Int[] DirectionsAndWaiting =
+            { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right, Vector2Int.zero };
+
         private readonly BeatClock clock = UnityEngine.Object.FindFirstObjectByType<BeatClock>();
         private readonly DungeonMap map = UnityEngine.Object.FindFirstObjectByType<DungeonMap>();
+        private readonly Dictionary<(EnemyPattern, Vector2Int, Vector2Int, int), Vector2Int> enemyMoves =
+            new Dictionary<(EnemyPattern, Vector2Int, Vector2Int, int), Vector2Int>();
         private readonly RoomPuzzle[] puzzles =
             UnityEngine.Object.FindObjectsByType<RoomPuzzle>(FindObjectsSortMode.None);
 
@@ -32,8 +38,8 @@ namespace EldritchShop.Tests
         }
 
         /// <summary>
-        /// Takes the shortest way that hurts nobody, and solves the puzzles on the way.
-        /// The target itself may be harmful.
+        /// Takes the shortest way that neither hurts the player nor eliminates an enemy, waiting where it has to,
+        /// and solves the puzzles on the way. The target itself may be a hazard.
         /// </summary>
         public IEnumerator WalkTo(Vector2Int target)
         {
@@ -41,14 +47,24 @@ namespace EldritchShop.Tests
                 yield return StepTowards(target);
         }
 
-        /// <summary>Solves the puzzle of the room or, when there is none left, takes one step of the shortest way.</summary>
+        /// <summary>
+        /// Solves the puzzle of the room or, when there is none left, takes one step of the shortest way or waits a beat.
+        /// </summary>
         public IEnumerator StepTowards(Vector2Int target)
         {
             RoomPuzzle puzzle = UnsolvedPuzzle();
             if (puzzle != null)
                 yield return Solve(puzzle);
             else
-                yield return Move(FindPath(Player.Cell, target)[0]);
+                yield return MoveOrWait(FindPath(Player.Cell, target)[0]);
+        }
+
+        private IEnumerator MoveOrWait(Vector2Int direction)
+        {
+            if (direction == Vector2Int.zero)
+                yield return WaitForBeats(1);
+            else
+                yield return Move(direction);
         }
 
         /// <summary>The puzzle of the room the player is in, or null when there is none left to solve.</summary>
@@ -125,7 +141,8 @@ namespace EldritchShop.Tests
         public IEnumerator LeaveRoom()
         {
             Vector2Int room = Layout.RoomOf(Player.Cell);
-            List<Vector2Int> way = null;
+            Vector2Int target = default;
+            int shortest = int.MaxValue;
             for (int x = 0; x < Layout.Width; x++)
             {
                 for (int y = 0; y < Layout.Height; y++)
@@ -137,14 +154,17 @@ namespace EldritchShop.Tests
                         continue;
 
                     List<Vector2Int> candidate = FindPath(Player.Cell, cell);
-                    if (candidate != null && (way == null || candidate.Count < way.Count))
-                        way = candidate;
+                    if (candidate == null || candidate.Count >= shortest)
+                        continue;
+
+                    shortest = candidate.Count;
+                    target = cell;
                 }
             }
 
-            Assert.That(way, Is.Not.Null, "The room has no way out.");
-            foreach (Vector2Int direction in way)
-                yield return Move(direction);
+            Assert.That(shortest, Is.LessThan(int.MaxValue), "The room has no way out.");
+            while (Layout.RoomOf(Player.Cell) == room)
+                yield return StepTowards(target);
         }
 
         /// <summary>Makes one move on the beat, and waits for the next beat.</summary>
@@ -203,34 +223,113 @@ namespace EldritchShop.Tests
             }
         }
 
-        /// <summary>The directions to move in, or null when there is no way.</summary>
+        /// <summary>
+        /// The directions to move in, with zero for a beat of waiting, or null when there is no way.
+        /// Knows where the enemies will be, because their patterns are not random.
+        /// </summary>
         private List<Vector2Int> FindPath(Vector2Int from, Vector2Int to)
         {
-            var cameFrom = new Dictionary<Vector2Int, (Vector2Int cell, Vector2Int direction)> { { from, default } };
-            var open = new Queue<Vector2Int>();
-            open.Enqueue(from);
-            while (open.Count > 0 && !cameFrom.ContainsKey(to))
+            Enemy enemy = EnemyIn(Layout.RoomOf(from));
+            Moment start = enemy == null
+                ? new Moment(from, null, default, 0)
+                : new Moment(from, enemy, enemy.Cell, enemy.Turn % enemy.Pattern.Period);
+            var cameFrom = new Dictionary<Moment, (Moment moment, Vector2Int direction)> { { start, default } };
+            var open = new Queue<Moment>();
+            open.Enqueue(start);
+            while (open.Count > 0)
             {
-                Vector2Int cell = open.Dequeue();
-                foreach (Vector2Int direction in Directions)
+                Moment current = open.Dequeue();
+                if (current.Player == to)
                 {
-                    Vector2Int next = Layout.Step(cell, direction);
-                    if (!Layout.IsWalkable(next) || cameFrom.ContainsKey(next) || next != to && map.IsHarmful(next))
+                    var path = new List<Vector2Int>();
+                    for (Moment moment = current; !moment.Equals(start); moment = cameFrom[moment].moment)
+                        path.Add(cameFrom[moment].direction);
+                    path.Reverse();
+                    return path;
+                }
+
+                foreach (Vector2Int direction in DirectionsAndWaiting)
+                {
+                    if (!TryStep(current, direction, to, out Moment next) || cameFrom.ContainsKey(next))
                         continue;
 
-                    cameFrom.Add(next, (cell, direction));
+                    cameFrom.Add(next, (current, direction));
                     open.Enqueue(next);
                 }
             }
 
-            if (!cameFrom.ContainsKey(to))
-                return null;
+            return null;
+        }
 
-            var path = new List<Vector2Int>();
-            for (Vector2Int cell = to; cell != from; cell = cameFrom[cell].cell)
-                path.Add(cameFrom[cell].direction);
-            path.Reverse();
-            return path;
+        /// <summary>One beat and the enemy's turn after it. Fails when the player would be blocked or touch the enemy.</summary>
+        private bool TryStep(Moment moment, Vector2Int direction, Vector2Int target, out Moment next)
+        {
+            next = default;
+            Vector2Int cell = direction == Vector2Int.zero ? moment.Player : Layout.Step(moment.Player, direction);
+            if (!Layout.IsWalkable(cell) || cell != target && Layout.TileAt(cell) == DungeonTile.Hazard)
+                return false;
+
+            if (Layout.RoomOf(cell) != Layout.RoomOf(moment.Player))
+            {
+                // Enemies start over when the player comes in.
+                Enemy enemy = EnemyIn(Layout.RoomOf(cell));
+                moment = new Moment(cell, enemy, enemy == null ? default : enemy.StartCell, 0);
+            }
+            else if (moment.Enemy != null && cell == moment.EnemyCell)
+            {
+                return false;
+            }
+
+            if (moment.Enemy == null)
+            {
+                next = new Moment(cell, null, default, 0);
+                return true;
+            }
+
+            Vector2Int enemyCell = NextCell(moment.Enemy.Pattern, moment.EnemyCell, cell, moment.Turn);
+            next = new Moment(cell, moment.Enemy, enemyCell, (moment.Turn + 1) % moment.Enemy.Pattern.Period);
+            return enemyCell != cell;
+        }
+
+        /// <summary>Remembers each answer, so that planning stays much shorter than a beat.</summary>
+        private Vector2Int NextCell(EnemyPattern pattern, Vector2Int cell, Vector2Int player, int turn)
+        {
+            var key = (pattern, cell, player, turn);
+            if (!enemyMoves.TryGetValue(key, out Vector2Int next))
+            {
+                next = pattern.Next(cell, player, turn);
+                enemyMoves.Add(key, next);
+            }
+
+            return next;
+        }
+
+        /// <summary>The enemy of a room, or null. The walker can only plan for one.</summary>
+        private Enemy EnemyIn(Vector2Int room) =>
+            map.Enemies.SingleOrDefault(enemy => Layout.RoomOf(enemy.Cell) == room);
+
+        /// <summary>Where the player and the enemy of the same room are on a beat.</summary>
+        private readonly struct Moment : IEquatable<Moment>
+        {
+            public Moment(Vector2Int player, Enemy enemy, Vector2Int enemyCell, int turn)
+            {
+                Player = player;
+                Enemy = enemy;
+                EnemyCell = enemyCell;
+                Turn = turn;
+            }
+
+            public Vector2Int Player { get; }
+            public Enemy Enemy { get; }
+            public Vector2Int EnemyCell { get; }
+            public int Turn { get; }
+
+            public bool Equals(Moment other) => Player == other.Player && EnemyCell == other.EnemyCell
+                && Turn == other.Turn && ReferenceEquals(Enemy, other.Enemy);
+
+            public override bool Equals(object other) => other is Moment moment && Equals(moment);
+
+            public override int GetHashCode() => (Player, EnemyCell, Turn).GetHashCode();
         }
     }
 }

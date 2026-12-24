@@ -15,7 +15,7 @@ namespace EldritchShop.Tests
         [Test]
         public void ReadsTilesWithTheOriginAtTheBottomLeft()
         {
-            DungeonLayout layout = DungeonLayout.Parse("####\n#.^#\r\n#PX#\n####\n", new Vector2Int(4, 4));
+            DungeonLayout layout = DungeonLayout.Parse("####\n#+^#\r\n#PX#\n####\n", new Vector2Int(4, 4));
 
             Assert.That(layout.Width, Is.EqualTo(4));
             Assert.That(layout.Height, Is.EqualTo(4));
@@ -23,6 +23,8 @@ namespace EldritchShop.Tests
             Assert.That(layout.TileAt(new Vector2Int(1, 1)), Is.EqualTo(DungeonTile.Floor));
             Assert.That(layout.TileAt(new Vector2Int(2, 1)), Is.EqualTo(DungeonTile.Exit));
             Assert.That(layout.TileAt(new Vector2Int(2, 2)), Is.EqualTo(DungeonTile.Hazard));
+            Assert.That(layout.TileAt(new Vector2Int(1, 2)), Is.EqualTo(DungeonTile.WeakSpot));
+            Assert.That(layout.IsWalkable(new Vector2Int(1, 2)), Is.True);
             Assert.That(layout.IsWalkable(new Vector2Int(0, 1)), Is.False);
             Assert.That(layout.IsWalkable(new Vector2Int(-1, 1)), Is.False);
             Assert.That(layout.IsWalkable(new Vector2Int(4, 1)), Is.False);
@@ -78,6 +80,8 @@ namespace EldritchShop.Tests
             Assert.That(layout.Rooms.Count, Is.EqualTo(7));
             Assert.That(layout.EnemyStarts.Count, Is.EqualTo(2));
             Assert.That(layout.CurioSpots.Count, Is.EqualTo(3));
+            foreach (Vector2Int enemy in layout.EnemyStarts)
+                Assert.That(HasWeakSpot(layout, layout.RoomOf(enemy)), Is.True, $"The room of the enemy at {enemy}.");
 
             HashSet<Vector2Int> reached = ReachUnhurt(layout);
             foreach (Vector2Int spot in layout.CurioSpots)
@@ -93,6 +97,21 @@ namespace EldritchShop.Tests
 
             Assert.That(roomsReached, Is.EquivalentTo(layout.Rooms));
             Assert.That(isExitReached, Is.True);
+        }
+
+        private static bool HasWeakSpot(DungeonLayout layout, Vector2Int room)
+        {
+            for (int x = 0; x < layout.Width; x++)
+            {
+                for (int y = 0; y < layout.Height; y++)
+                {
+                    var cell = new Vector2Int(x, y);
+                    if (layout.TileAt(cell) == DungeonTile.WeakSpot && layout.RoomOf(cell) == room)
+                        return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Every cell the player can get to without touching a hazard or an enemy's starting tile.</summary>
