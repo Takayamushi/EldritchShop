@@ -15,11 +15,19 @@ namespace EldritchShop.Game
 
         private void Awake() => useGUILayout = false;
 
-        private void OnEnable() => flow.Cycle.PhaseChanged += Describe;
+        private void OnEnable()
+        {
+            flow.Cycle.PhaseChanged += Describe;
+            flow.Wallet.Changed += DescribeCurrentPhase;
+        }
 
-        private void OnDisable() => flow.Cycle.PhaseChanged -= Describe;
+        private void OnDisable()
+        {
+            flow.Cycle.PhaseChanged -= Describe;
+            flow.Wallet.Changed -= DescribeCurrentPhase;
+        }
 
-        private void Start() => Describe(flow.Cycle.Phase);
+        private void Start() => DescribeCurrentPhase();
 
         private void Update()
         {
@@ -30,6 +38,8 @@ namespace EldritchShop.Game
                 flow.Advance();
         }
 
+        private void DescribeCurrentPhase() => Describe(flow.Cycle.Phase);
+
         private void Describe(GamePhase phase)
         {
             DayNightCycle cycle = flow.Cycle;
@@ -37,7 +47,7 @@ namespace EldritchShop.Game
             string controls = cycle.IsNight
                 ? "Enter, or Start on a gamepad: continue"
                 : "Mouse, or arrows and Enter, or a gamepad: use the shop";
-            content.text = $"{time} {cycle.DayNumber}: {TextFor(phase)}\n\n{controls}";
+            content.text = $"{time} {cycle.DayNumber}: {TextFor(phase)}\nCoins: {flow.Wallet.Coins}\n\n{controls}";
         }
 
         private string TextFor(GamePhase phase)
@@ -50,7 +60,8 @@ namespace EldritchShop.Game
                     return "reward overview";
                 case GamePhase.Preparation:
                     return "preparing the shop\n"
-                        + $"Curios on the shelves: {flow.Storage.Shelved.Count}, on the counter: {flow.Storage.Unshelved.Count}";
+                        + $"Curios on the shelves: {flow.Storage.Shelved.Count}, on the counter: {flow.Storage.Unshelved.Count}\n"
+                        + "Choose a curio to look at it closely";
                 case GamePhase.OpenShop:
                     return "the shop is open, time is running";
                 case GamePhase.CustomerInteraction:

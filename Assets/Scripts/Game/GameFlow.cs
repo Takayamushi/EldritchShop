@@ -20,6 +20,10 @@ namespace EldritchShop.Game
         [SerializeField, Min(0)] private int customersPerDay = 2;
         [Tooltip("On the shelves when a new game starts, already identified.")]
         [SerializeField] private CurioData[] startingCurios;
+        [Tooltip("Coins at the start of a new game. Enough to identify every curio of the first night.")]
+        [SerializeField, Min(0)] private int startingCoins = 15;
+        [Tooltip("Coins to identify one curio.")]
+        [SerializeField, Min(1)] private int identificationFee = 5;
 
         private readonly List<CurioItem> lastFinds = new List<CurioItem>();
         private string loadedScene;
@@ -28,6 +32,10 @@ namespace EldritchShop.Game
         public DayNightCycle Cycle { get; } = new DayNightCycle();
 
         public Inventory Storage { get; } = new Inventory();
+
+        public Wallet Wallet { get; } = new Wallet();
+
+        public Identification Identification { get; private set; }
 
         /// <summary>What the player brought back from the latest night.</summary>
         public IReadOnlyList<CurioItem> LastFinds => lastFinds;
@@ -40,6 +48,8 @@ namespace EldritchShop.Game
         private void Awake()
         {
             Cycle.PhaseChanged += ShowSceneFor;
+            Wallet.Earn(startingCoins);
+            Identification = new Identification(Storage, Wallet, identificationFee);
             foreach (CurioData curio in startingCurios)
             {
                 var item = new CurioItem(curio);

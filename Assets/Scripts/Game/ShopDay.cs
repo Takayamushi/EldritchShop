@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using EldritchShop.Shop;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -13,6 +14,7 @@ namespace EldritchShop.Game
         [SerializeField] private BedroomView bedroom;
         [Tooltip("Disabled in the scene, until the day begins.")]
         [SerializeField] private ShopSelection selection;
+        [SerializeField] private CurioPanel curioPanel;
         [SerializeField] private FallingAsleep fallingAsleep;
         [SerializeField] private ScreenFade fade;
         [Tooltip("Leaves time to see the shutter come down.")]
@@ -32,6 +34,7 @@ namespace EldritchShop.Game
             flow.Cycle.PhaseChanged += Show;
             selection.Selected += Describe;
             selection.Chosen += Choose;
+            curioPanel.Closed += PutCurioBack;
 
             shop.ShowCurios(flow.Storage.Shelved, flow.Storage.Unshelved);
             selection.enabled = true;
@@ -87,6 +90,23 @@ namespace EldritchShop.Game
                 flow.Advance();
             else if (spot.Kind == ShopSpotKind.Bed)
                 StartCoroutine(GoToSleep());
+            else if (spot.Curio != null)
+                LookAt(spot.Curio);
+        }
+
+        private void LookAt(CurioItem curio)
+        {
+            StopSelecting();
+            curioPanel.Open(curio, flow.Identification, flow.Cycle.Phase == GamePhase.Preparation);
+        }
+
+        private void PutCurioBack()
+        {
+            // It looks different once it is identified.
+            CurioItem curio = selection.Current.Curio;
+            shop.ShowCurios(flow.Storage.Shelved, flow.Storage.Unshelved);
+            selection.enabled = true;
+            selection.Use(shop.Spots, shop.Spots.First(spot => spot.Curio == curio));
         }
 
         private IEnumerator GoToSleep()

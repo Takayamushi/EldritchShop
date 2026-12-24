@@ -55,6 +55,7 @@ namespace EldritchShop.Shop
         private static readonly Color AwningLight = new Color(0.92f, 0.86f, 0.74f);
         private static readonly Color AwningDark = new Color(0.72f, 0.27f, 0.25f);
         private static readonly Color CurioColor = new Color(0.6f, 0.45f, 0.75f);
+        private static readonly Color UnidentifiedColor = new Color(0.38f, 0.34f, 0.44f);
 
         // Curios go to the left and the right in turn, and to the height of the eyes first.
         private static readonly (float X, int Level)[] ShelfOrder =
@@ -129,7 +130,7 @@ namespace EldritchShop.Shop
 
             Vector2 bottom = At(x, BoardHeights[level] + BoardThickness / 2f, ShelvedCurioDepth);
             var area = new Rect(bottom.x - ShelvedCurioSize / 2f, bottom.y, ShelvedCurioSize, ShelvedCurioSize);
-            curioSprites.Add(Draw("Curio", area, CurioColor, StallOrder + 5).gameObject);
+            curioSprites.Add(Draw("Curio", area, ColorOf(curio), StallOrder + 5).gameObject);
         }
 
         private void LayOnCounter(IReadOnlyList<CurioItem> curios)
@@ -140,10 +141,12 @@ namespace EldritchShop.Shop
             {
                 var center = new Vector2(CurioSpace.xMin + (i + 0.5f) * spacing, CurioSpace.center.y);
                 var area = new Rect(center - 0.5f * size * Vector2.one, size * Vector2.one);
-                curioSprites.Add(Draw("Curio", area, CurioColor, CounterOrder + 2).gameObject);
+                curioSprites.Add(Draw("Curio", area, ColorOf(curios[i]), CounterOrder + 2).gameObject);
                 spots.Add(new ShopSpot(ShopSpotKind.Curio, area, curios[i]));
             }
         }
+
+        private static Color ColorOf(CurioItem curio) => curio.IsIdentified ? CurioColor : UnidentifiedColor;
 
         private void DrawStreet()
         {

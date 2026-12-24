@@ -74,6 +74,10 @@ namespace EldritchShop.Shop
         /// <summary>Changes what can be selected.</summary>
         public void Use(IReadOnlyList<ShopSpot> newSpots, ShopSpot selected)
         {
+            foreach (GameObject marker in markers.Values)
+                Destroy(marker);
+            markers.Clear();
+
             spots = newSpots;
             Select(selected);
         }
