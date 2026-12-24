@@ -22,6 +22,10 @@ namespace EldritchShop.Dungeon
         private static readonly Color GhostColor = new Color(0.5f, 0.8f, 1f);
         private static readonly Color FireColor = new Color(1f, 0.7f, 0.3f);
         private static readonly Color WrongColor = new Color(0.9f, 0.15f, 0.2f);
+        private static readonly Color CoreColor = new Color(1f, 0.95f, 0.7f);
+
+        // On the lowest floor row, clear of the candles and the beat.
+        private static readonly Vector2 HintAnchor = new Vector2(0.5f, 0.65f);
         private static readonly GUIContent Hint =
             new GUIContent("Watch the signs. When the torches burn, move the same way.");
 
@@ -168,17 +172,17 @@ namespace EldritchShop.Dungeon
             bool areTorchesLit = isAnswering || IsSolved;
             torchStrength = Mathf.MoveTowards(torchStrength, areTorchesLit ? 1f : 0f, FlameGrowthPerSecond * Time.deltaTime);
             foreach (Transform torch in torches)
-                ShowFlame(torch, 0.6f * torchStrength);
+                ShowFlame(torch, 0.85f * torchStrength);
 
             for (int i = 0; i < candles.Count; i++)
-                ShowFlame(candles[i], i < game.Round ? 0.3f : 0f);
+                ShowFlame(candles[i], i < game.Round ? 0.4f : 0f);
         }
 
         private void OnGUI()
         {
             // The room speaks for itself, but nobody should stay stuck on it.
             if (!IsSolved && mistakes >= MistakesBeforeHint)
-                PlaceholderPanel.Draw(Hint, new Vector2(0.5f, 0.95f));
+                PlaceholderPanel.Draw(Hint, HintAnchor);
         }
 
         private void BeginAnswer()
@@ -226,13 +230,15 @@ namespace EldritchShop.Dungeon
         private Transform AddFlame(string flameName, Vector2 position)
         {
             Transform parent = Map.RoomObject(Room);
-            PlaceholderSprite.Create($"{flameName} Holder", parent, position + 0.3f * Vector2.down,
-                new Vector2(0.16f, 0.3f), StoneColor, 9);
+            PlaceholderSprite.Create($"{flameName} Holder", parent, position + 0.25f * Vector2.down,
+                new Vector2(0.16f, 0.45f), StoneColor, 9);
 
-            Transform flame = PlaceholderSprite.Create($"{flameName} Flame", parent, position, Vector2.zero,
-                FireColor, 11).transform;
-            flame.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            return flame;
+            SpriteRenderer flame = PlaceholderSprite.Create($"{flameName} Flame", parent,
+                position + 0.05f * Vector2.down, Vector2.zero, FireColor, 11);
+            flame.sprite = PlaceholderSprite.Flame;
+            PlaceholderSprite.Create("Core", flame.transform, 0.06f * Vector2.up, new Vector2(0.5f, 0.5f),
+                CoreColor, 12).sprite = PlaceholderSprite.Flame;
+            return flame.transform;
         }
 
         private static void ShowFlame(Transform flame, float size)
