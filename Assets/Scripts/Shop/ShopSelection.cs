@@ -29,6 +29,17 @@ namespace EldritchShop.Shop
         /// <summary>The selected spot. Null until the first one is selected.</summary>
         public ShopSpot Current { get; private set; }
 
+        /// <summary>The place of the selected spot in pixels, counted from the top left of the screen.</summary>
+        public Rect CurrentOnScreen
+        {
+            get
+            {
+                Vector2 min = view.WorldToScreenPoint(Current.Area.min);
+                Vector2 max = view.WorldToScreenPoint(Current.Area.max);
+                return Rect.MinMaxRect(min.x, Screen.height - max.y, max.x, Screen.height - min.y);
+            }
+        }
+
         private void Awake()
         {
             InputActionMap actions = InputSystem.actions.FindActionMap("Shop", true);

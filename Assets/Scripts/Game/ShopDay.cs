@@ -8,8 +8,6 @@ namespace EldritchShop.Game
     /// <summary>Runs the shop scene through the phases of a day, until the player goes to sleep.</summary>
     public sealed class ShopDay : MonoBehaviour
     {
-        private static readonly Vector2 BottomCenter = new Vector2(0.5f, 1f);
-
         [SerializeField] private ShopView shop;
         [Tooltip("Disabled in the scene, until the day begins.")]
         [SerializeField] private ShopSelection selection;
@@ -115,7 +113,7 @@ namespace EldritchShop.Game
         private void OnGUI()
         {
             if (!string.IsNullOrEmpty(content.text))
-                PlaceholderPanel.Draw(content, BottomCenter);
+                PlaceholderPanel.DrawBeside(content, selection.CurrentOnScreen);
         }
     }
 }

@@ -23,7 +23,7 @@ namespace EldritchShop.Shop
         private static readonly Color PillowColor = new Color(0.9f, 0.86f, 0.76f);
         private static readonly Color CurioColor = new Color(0.6f, 0.45f, 0.75f);
         private static readonly Color FlameColor = new Color(1f, 0.75f, 0.35f);
-        private static readonly Color GlowColor = new Color(1f, 0.7f, 0.3f, 0.12f);
+        private static readonly Color GlowColor = new Color(1f, 0.7f, 0.3f, 0.45f);
         private static readonly Color EveningColor = new Color(0.04f, 0.04f, 0.14f, 0.6f);
 
         [Header("In world units, with the camera at the center")]
@@ -139,12 +139,9 @@ namespace EldritchShop.Shop
             sprite.sprite = PlaceholderSprite.Flame;
             flame = sprite.gameObject;
 
-            // Counts in the size of the flame, because it goes out with it.
-            for (int ring = 1; ring <= 3; ring++)
-            {
-                PlaceholderSprite.Create("Glow", flame.transform, new Vector2(0f, 0.3f), new Vector2(2f, 1.6f) * ring,
-                    GlowColor, EveningOrder + 1);
-            }
+            // A child of the flame, to go out with it. Its size counts in that of the flame.
+            PlaceholderSprite.Create("Glow", flame.transform, new Vector2(0f, 0.3f), new Vector2(12.5f, 10f),
+                GlowColor, EveningOrder + 1).sprite = PlaceholderSprite.Glow;
         }
 
         private ShopSpot AddSpot(ShopSpotKind kind, Rect area)

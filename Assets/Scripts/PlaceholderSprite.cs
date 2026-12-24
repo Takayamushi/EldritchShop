@@ -11,6 +11,7 @@ namespace EldritchShop
         private static Sprite square;
         private static Sprite arrow;
         private static Sprite flame;
+        private static Sprite glow;
 
         public static Sprite Square
         {
@@ -54,6 +55,24 @@ namespace EldritchShop
             }
         }
 
+        /// <summary>A round light that fades out towards its edge.</summary>
+        public static Sprite Glow
+        {
+            get
+            {
+                if (glow == null)
+                {
+                    glow = CreateSprite((x, y) =>
+                    {
+                        float distance = 2f * new Vector2(x - 0.5f, y - 0.5f).magnitude;
+                        return Mathf.SmoothStep(1f, 0f, distance);
+                    }, new Vector2(0.5f, 0.5f));
+                }
+
+                return glow;
+            }
+        }
+
         public static SpriteRenderer Create(string name, Transform parent, Vector2 localPosition, Vector2 size,
             Color color, int sortingOrder)
         {
@@ -68,16 +87,19 @@ namespace EldritchShop
         }
 
         /// <param name="halfWidthAt">Half the width of the shape at a height, both as parts of one unit.</param>
-        private static Sprite CreateShape(Func<float, float> halfWidthAt, Vector2 pivot)
+        private static Sprite CreateShape(Func<float, float> halfWidthAt, Vector2 pivot) =>
+            CreateSprite((x, y) => Mathf.Abs(x - 0.5f) <= halfWidthAt(y) ? 1f : 0f, pivot);
+
+        /// <param name="alphaAt">How opaque a point is. The point is given as parts of one unit, from the bottom left.</param>
+        private static Sprite CreateSprite(Func<float, float, float> alphaAt, Vector2 pivot)
         {
             var texture = new Texture2D(ShapePixels, ShapePixels) { wrapMode = TextureWrapMode.Clamp };
             for (int y = 0; y < ShapePixels; y++)
             {
-                float halfWidth = halfWidthAt((y + 0.5f) / ShapePixels);
                 for (int x = 0; x < ShapePixels; x++)
                 {
-                    bool isInside = Mathf.Abs((x + 0.5f) / ShapePixels - 0.5f) <= halfWidth;
-                    texture.SetPixel(x, y, isInside ? Color.white : new Color(1f, 1f, 1f, 0f));
+                    float alpha = alphaAt((x + 0.5f) / ShapePixels, (y + 0.5f) / ShapePixels);
+                    texture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
                 }
             }
 
