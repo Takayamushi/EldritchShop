@@ -46,8 +46,8 @@ namespace EldritchShop.Dungeon
         public void StartIn(Vector2Int startRoom, Vector2Int cellInRoom) =>
             movement.PlaceAt(startRoom * map.Layout.RoomSize + cellInRoom);
 
-        /// <summary>Leaves out the curios that the player collected on an earlier night.</summary>
-        public void RemoveCollected(Predicate<CurioData> isCollected) => map.RemoveCurios(isCollected);
+        /// <summary>Leaves out curios, such as those that the player collected on an earlier night.</summary>
+        public void RemoveCurios(Predicate<CurioData> shouldRemove) => map.RemoveCurios(shouldRemove);
 
         /// <summary>The player can no longer move or get hurt, and the beat stops.</summary>
         public void Stop()

@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 namespace EldritchShop.Menu
 {
     /// <summary>
-    /// Plays one room of a dungeon, beside the scene this is in.
+    /// Plays one room of a dungeon without its curios, beside the scene this is in.
     /// It is over when the player goes through a door, dies or cancels.
     /// </summary>
     public sealed class PuzzleRoomTester : MonoBehaviour
@@ -53,6 +53,7 @@ namespace EldritchShop.Menu
             run.RoomLeft += Leave;
             run.Ended += Leave;
             run.StartIn(entry.Room, entry.Entrance);
+            run.RemoveCurios(_ => true);
 
             isOver = false;
             IsPlaying = true;

@@ -119,7 +119,7 @@ namespace EldritchShop.Game
             {
                 run = FindFirstObjectByType<DungeonRun>();
                 run.Ended += Cycle.EndExploration;
-                run.RemoveCollected(Storage.HasCollected);
+                run.RemoveCurios(Storage.HasCollected);
             }
 
             IsLoading = false;

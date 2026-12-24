@@ -82,6 +82,22 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        public IEnumerator ATestedRoomHasSoundAndNoCurios()
+        {
+            menu.Choose(RoomTester);
+            for (int i = 0; i < menu.Options.Count - 1; i++)
+            {
+                yield return PlayRoom(i);
+                Assert.That(Object.FindObjectsByType<CurioPickup>(FindObjectsInactive.Include, FindObjectsSortMode.None),
+                    Is.Empty);
+                Assert.That(Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
+
+                tester.Leave();
+                yield return WaitForSelector();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ARoomCanBeLeftUnsolved()
         {
             menu.Choose(RoomTester);
