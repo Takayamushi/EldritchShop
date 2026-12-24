@@ -25,7 +25,7 @@ namespace EldritchShop.Game
         {
             bool isPressed = Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame
                 || Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame;
-            // By day, the player moves on through the door and the bed of the shop.
+            // By day, the player moves on at the counter of the shop, and in bed.
             if (isPressed && flow.Cycle.IsNight)
                 flow.Advance();
         }

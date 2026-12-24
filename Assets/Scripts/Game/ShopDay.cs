@@ -5,13 +5,18 @@ using UnityEngine.InputSystem;
 
 namespace EldritchShop.Game
 {
-    /// <summary>Runs the shop scene through the phases of a day, until the player goes to sleep.</summary>
+    /// <summary>Runs the shop scene through the phases of a day, and the evening in the bedroom.</summary>
     public sealed class ShopDay : MonoBehaviour
     {
         [SerializeField] private ShopView shop;
+        [Tooltip("Inactive in the scene, until the shop has closed.")]
+        [SerializeField] private BedroomView bedroom;
         [Tooltip("Disabled in the scene, until the day begins.")]
         [SerializeField] private ShopSelection selection;
         [SerializeField] private FallingAsleep fallingAsleep;
+        [SerializeField] private ScreenFade fade;
+        [Tooltip("Leaves time to see the shutter come down.")]
+        [SerializeField, Min(0f)] private float secondsBeforeBedroom = 1.2f;
 
         private readonly GUIContent content = new GUIContent();
         private GameFlow flow;
@@ -30,7 +35,7 @@ namespace EldritchShop.Game
 
             shop.ShowCurios(flow.Storage.Curios);
             selection.enabled = true;
-            Show(flow.Cycle.Phase);
+            selection.Use(shop.Spots, shop.Counter);
         }
 
         private void OnDestroy()
@@ -39,33 +44,55 @@ namespace EldritchShop.Game
                 flow.Cycle.PhaseChanged -= Show;
         }
 
-        /// <summary>Selects the spot that leads on, so that choosing again and again leads through the day.</summary>
         private void Show(GamePhase phase)
         {
-            if (flow.Cycle.IsNight)
+            switch (phase)
             {
-                StopSelecting();
-                return;
+                case GamePhase.OpenShop:
+                    shop.SetOpen(true);
+                    shop.SeeCustomerOut();
+                    break;
+                case GamePhase.CustomerInteraction:
+                    shop.BringCustomerIn(flow.Cycle.CustomersToday - 1);
+                    break;
+                case GamePhase.Closed:
+                    shop.SetOpen(false);
+                    StartCoroutine(GoToBedroom());
+                    return;
+                case GamePhase.Exploration:
+                    StopAllCoroutines();
+                    StopSelecting();
+                    return;
             }
 
-            bool isEvening = phase == GamePhase.Closed;
-            shop.SetEvening(isEvening);
-            selection.Select(isEvening ? shop.Bed : shop.Door);
+            // The counter leads on, so that choosing again and again leads through the day.
+            selection.Select(shop.Counter);
+        }
+
+        private IEnumerator GoToBedroom()
+        {
+            StopSelecting();
+            yield return new WaitForSeconds(secondsBeforeBedroom);
+            yield return fade.FadeTo(1f);
+            shop.gameObject.SetActive(false);
+            bedroom.gameObject.SetActive(true);
+            yield return fade.FadeTo(0f);
+            selection.enabled = true;
+            selection.Use(bedroom.Spots, bedroom.Bed);
         }
 
         private void Choose(ShopSpot spot)
         {
-            bool isEvening = flow.Cycle.Phase == GamePhase.Closed;
-            if (spot.Kind == ShopSpotKind.Door && !isEvening)
+            if (spot.Kind == ShopSpotKind.Counter)
                 flow.Advance();
-            else if (spot.Kind == ShopSpotKind.Bed && isEvening)
+            else if (spot.Kind == ShopSpotKind.Bed)
                 StartCoroutine(GoToSleep());
         }
 
         private IEnumerator GoToSleep()
         {
             StopSelecting();
-            shop.PutOutLamp();
+            bedroom.PutOutLamp();
             yield return fallingAsleep.Play(flow.Cycle.DayNumber, InputSystem.actions.FindAction("Shop/Select", true));
             flow.Advance();
         }
@@ -86,27 +113,23 @@ namespace EldritchShop.Game
                     return "An empty shelf";
                 case ShopSpotKind.Curio:
                     return spot.Curio.DisplayName;
-                case ShopSpotKind.Door:
-                    return DoorText();
+                case ShopSpotKind.Counter:
+                    return CounterText();
                 default:
-                    return flow.Cycle.Phase == GamePhase.Closed
-                        ? "Blow out the lamp and go to sleep"
-                        : "Your bed. It is too early to sleep.";
+                    return "Blow out the lamp and go to sleep";
             }
         }
 
-        private string DoorText()
+        private string CounterText()
         {
             switch (flow.Cycle.Phase)
             {
                 case GamePhase.Preparation:
                     return "Open the shop";
-                case GamePhase.OpenShop:
-                    return flow.IsAnotherCustomerComing ? "Wait for a customer" : "Close the shop";
                 case GamePhase.CustomerInteraction:
                     return "See the customer out";
                 default:
-                    return "The door is locked for the night";
+                    return flow.IsAnotherCustomerComing ? "Wait for a customer" : "Close the shop";
             }
         }
 

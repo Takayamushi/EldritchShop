@@ -12,6 +12,7 @@ namespace EldritchShop
         private static Sprite arrow;
         private static Sprite flame;
         private static Sprite glow;
+        private static Sprite circle;
 
         public static Sprite Square
         {
@@ -55,6 +56,16 @@ namespace EldritchShop
             }
         }
 
+        public static Sprite Circle
+        {
+            get
+            {
+                if (circle == null)
+                    circle = CreateShape(height => Mathf.Sqrt(height * (1f - height)), new Vector2(0.5f, 0.5f));
+                return circle;
+            }
+        }
+
         /// <summary>A round light that fades out towards its edge.</summary>
         public static Sprite Glow
         {
@@ -83,6 +94,25 @@ namespace EldritchShop
             renderer.sprite = Square;
             renderer.color = color;
             renderer.sortingOrder = sortingOrder;
+            return renderer;
+        }
+
+        /// <param name="corners">In the units of the parent, in the order that <see cref="Quad"/> uses.</param>
+        public static SpriteRenderer CreateQuad(string name, Transform parent, Vector2[] corners, Color color,
+            int sortingOrder)
+        {
+            Rect bounds = Quad.Bounds(corners);
+            SpriteRenderer renderer = Create(name, parent, bounds.center, bounds.size, color, sortingOrder);
+
+            Texture2D texture = Texture2D.whiteTexture;
+            var size = new Vector2(texture.width, texture.height);
+            var vertices = new Vector2[corners.Length];
+            for (int i = 0; i < corners.Length; i++)
+                vertices[i] = Rect.PointToNormalized(bounds, corners[i]) * size;
+
+            Sprite sprite = Sprite.Create(texture, new Rect(Vector2.zero, size), new Vector2(0.5f, 0.5f), size.x);
+            sprite.OverrideGeometry(vertices, new ushort[] { 0, 1, 2, 0, 2, 3 });
+            renderer.sprite = sprite;
             return renderer;
         }
 

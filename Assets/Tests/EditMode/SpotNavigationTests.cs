@@ -43,6 +43,6 @@ namespace EldritchShop.Tests
         }
 
         private static ShopSpot SpotAt(float x, float y) =>
-            new ShopSpot(ShopSpotKind.Shelf, new Rect(x - 0.5f, y - 0.5f, 1f, 1f), 0);
+            new ShopSpot(ShopSpotKind.Shelf, new Rect(x - 0.5f, y - 0.5f, 1f, 1f));
     }
 }

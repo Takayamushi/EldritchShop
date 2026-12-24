@@ -1,92 +1,103 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 namespace EldritchShop.Shop
 {
-    /// <summary>Draws the shop with placeholders, and knows where everything in it is.</summary>
+    /// <summary>
+    /// Draws the shop as the seller sees it, with placeholders: the street behind the counter, where customers
+    /// come, and shelves on the left and the right.
+    /// </summary>
     public sealed class ShopView : MonoBehaviour
     {
-        private const int FurnitureOrder = 10;
-        private const int CurioOrder = 20;
-        private const int EveningOrder = 100;
-        private const float WallThickness = 0.25f;
-        private const float CurioSize = 0.5f;
+        // Drawn from the back to the front.
+        private const int StreetOrder = 0;
+        private const int CustomerOrder = 10;
+        private const int ShutterOrder = 20;
+        private const int StallOrder = 30;
+        private const int CounterOrder = 40;
 
-        private static readonly Color WallColor = new Color(0.22f, 0.13f, 0.09f);
-        private static readonly Color FloorColor = new Color(0.55f, 0.37f, 0.23f);
-        private static readonly Color CustomerAreaColor = new Color(0.62f, 0.24f, 0.22f);
-        private static readonly Color WoodColor = new Color(0.36f, 0.21f, 0.12f);
-        private static readonly Color BoardColor = new Color(0.45f, 0.28f, 0.17f);
-        private static readonly Color DoorColor = new Color(0.3f, 0.47f, 0.42f);
-        private static readonly Color BlanketColor = new Color(0.33f, 0.36f, 0.58f);
-        private static readonly Color PillowColor = new Color(0.9f, 0.86f, 0.76f);
+        // Everything in the stall gets smaller towards this point, which lies straight ahead of the player.
+        private static readonly Vector2 VanishingPoint = new Vector2(0f, 0.4f);
+
+        // Sizes at the player, counted from the vanishing point. The depths shrink them.
+        private const float HalfWidth = 8.9f;
+        private const float CounterDrop = 5.4f;
+        private const float CeilingHeight = 6f;
+        private const float FarDepth = 0.5f;
+        private const float CounterDepth = 0.65f;
+        private const float NearShelfDepth = 0.97f;
+        private const float FarShelfDepth = 0.54f;
+        private const float BoardThickness = 0.24f;
+        private static readonly float[] BoardHeights = { -2.9f, -1f, 0.9f, 2.8f };
+
+        private const float ShutterSpeed = 7f;
+        private const float CurioSize = 0.6f;
+
+        private static readonly Rect Opening = Rect.MinMaxRect(-4.45f, -3.1f, 4.45f, 3.4f);
+        private static readonly Rect CurioSpace = new Rect(-6f, -4.6f, 4.2f, 1.2f);
+
+        private static readonly Color SkyColor = new Color(0.62f, 0.76f, 0.82f);
+        private static readonly Color GroundColor = new Color(0.58f, 0.52f, 0.45f);
+        private static readonly Color RoofColor = new Color(0.45f, 0.32f, 0.3f);
+        private static readonly Color WindowColor = new Color(0.86f, 0.8f, 0.6f);
+        private static readonly Color WallColor = new Color(0.34f, 0.2f, 0.12f);
+        private static readonly Color CeilingColor = new Color(0.2f, 0.12f, 0.08f);
+        private static readonly Color PostColor = new Color(0.45f, 0.28f, 0.17f);
+        private static readonly Color ShelfColor = new Color(0.22f, 0.13f, 0.09f);
+        private static readonly Color BoardColor = new Color(0.52f, 0.33f, 0.2f);
+        private static readonly Color CounterColor = new Color(0.5f, 0.31f, 0.19f);
+        private static readonly Color CounterEdgeColor = new Color(0.62f, 0.4f, 0.25f);
+        private static readonly Color ShutterColor = new Color(0.4f, 0.3f, 0.22f);
+        private static readonly Color SlatColor = new Color(0.28f, 0.2f, 0.15f);
+        private static readonly Color AwningLight = new Color(0.92f, 0.86f, 0.74f);
+        private static readonly Color AwningDark = new Color(0.72f, 0.27f, 0.25f);
         private static readonly Color CurioColor = new Color(0.6f, 0.45f, 0.75f);
-        private static readonly Color FlameColor = new Color(1f, 0.75f, 0.35f);
-        private static readonly Color GlowColor = new Color(1f, 0.7f, 0.3f, 0.45f);
-        private static readonly Color EveningColor = new Color(0.04f, 0.04f, 0.14f, 0.6f);
-
-        [Header("In world units, with the camera at the center")]
-        [SerializeField] private Rect floor = new Rect(-7.5f, -4.6f, 15f, 7.8f);
-        [Tooltip("Where customers stand.")]
-        [SerializeField] private Rect customerArea = new Rect(-2.5f, -2.4f, 5f, 3f);
-        [SerializeField] private Rect[] shelves =
-        {
-            new Rect(-6.2f, 2f, 3.2f, 0.9f),
-            new Rect(-1.6f, 2f, 3.2f, 0.9f),
-            new Rect(-7.2f, -2.4f, 0.9f, 3.2f),
-            new Rect(6.3f, -3.6f, 0.9f, 3.2f)
-        };
-        [Tooltip("Holds the curios in storage.")]
-        [SerializeField] private Rect table = new Rect(-6.2f, -4.3f, 3.6f, 0.9f);
-        [SerializeField] private Rect door = new Rect(-0.9f, -4.6f, 1.8f, 0.4f);
-        [SerializeField] private Rect bed = new Rect(5.2f, 0.7f, 1.7f, 2.3f);
-        [Tooltip("Stands between the bed and the shop.")]
-        [SerializeField] private Rect screen = new Rect(3.3f, 0.7f, 0.2f, 2.3f);
-        [SerializeField] private Vector2 lamp = new Vector2(4.4f, 2.2f);
 
         private readonly List<ShopSpot> spots = new List<ShopSpot>();
         private readonly List<GameObject> curioSprites = new List<GameObject>();
-        private GameObject evening;
-        private GameObject flame;
+        private Transform shutter;
+        private CustomerFigure customer;
 
         /// <summary>Everything the player can select.</summary>
         public IReadOnlyList<ShopSpot> Spots => spots;
 
-        public Rect Floor => floor;
-        public Rect CustomerArea => customerArea;
-        public bool IsEvening => evening.activeSelf;
-        public bool IsLampLit => flame.activeSelf;
+        public ShopSpot Counter { get; private set; }
 
-        public ShopSpot Door { get; private set; }
-        public ShopSpot Bed { get; private set; }
+        /// <summary>The shutter closes off the street while the shop is closed.</summary>
+        public bool IsOpen { get; private set; }
+
+        public bool HasCustomer => customer.IsHere;
 
         private void Awake()
         {
-            var walls = new Rect(floor.position - WallThickness * Vector2.one, floor.size + 2f * WallThickness * Vector2.one);
-            Draw("Walls", walls, WallColor, 0);
-            Draw("Floor", floor, FloorColor, 1);
-            Draw("Customer area", customerArea, CustomerAreaColor, 2);
+            DrawStreet();
+            customer = new GameObject("Customer").AddComponent<CustomerFigure>();
+            customer.transform.SetParent(transform, false);
+            customer.Draw(CustomerOrder);
+            DrawShutter();
+            DrawStall();
 
-            foreach (Rect shelf in shelves)
-            {
-                Draw("Shelf", shelf, WoodColor, FurnitureOrder);
-                Draw("Board", Inset(shelf, 0.12f), BoardColor, FurnitureOrder + 1);
-                AddSpot(ShopSpotKind.Shelf, shelf);
-            }
-
-            Draw("Storage table", table, WoodColor, FurnitureOrder);
-            Draw("Door", door, DoorColor, FurnitureOrder);
-            Door = AddSpot(ShopSpotKind.Door, door);
-            DrawBedside();
-            Bed = AddSpot(ShopSpotKind.Bed, bed);
-
-            evening = Draw("Evening", walls, EveningColor, EveningOrder).gameObject;
-            DrawFlame();
-            SetEvening(false);
+            Counter = new ShopSpot(ShopSpotKind.Counter, Opening);
+            spots.Add(Counter);
         }
 
-        /// <summary>Lays the curios out on the storage table, in place of those that were there.</summary>
+        private void Update()
+        {
+            // The ceiling hides the shutter once it is up.
+            float target = IsOpen ? Opening.height : 0f;
+            Vector3 position = shutter.localPosition;
+            position.y = Mathf.MoveTowards(position.y, target, ShutterSpeed * Time.deltaTime);
+            shutter.localPosition = position;
+        }
+
+        public void SetOpen(bool isOpen) => IsOpen = isOpen;
+
+        /// <param name="number">Tells customers apart until they have their own art.</param>
+        public void BringCustomerIn(int number) => customer.ComeIn(number);
+
+        public void SeeCustomerOut() => customer.Leave();
+
+        /// <summary>Lays the curios out on the counter, in place of those that were there.</summary>
         public void ShowCurios(IReadOnlyList<CurioItem> curios)
         {
             foreach (GameObject sprite in curioSprites)
@@ -94,67 +105,128 @@ namespace EldritchShop.Shop
             curioSprites.Clear();
             spots.RemoveAll(spot => spot.Kind == ShopSpotKind.Curio);
 
-            float spacing = table.width / Mathf.Max(1, curios.Count);
+            float spacing = CurioSpace.width / Mathf.Max(3, curios.Count);
             float size = Mathf.Min(CurioSize, 0.8f * spacing);
             for (int i = 0; i < curios.Count; i++)
             {
-                var center = new Vector2(table.xMin + (i + 0.5f) * spacing, table.center.y);
+                var center = new Vector2(CurioSpace.xMin + (i + 0.5f) * spacing, CurioSpace.center.y);
                 var area = new Rect(center - 0.5f * size * Vector2.one, size * Vector2.one);
-                curioSprites.Add(Draw("Curio", area, CurioColor, CurioOrder).gameObject);
-                spots.Add(new ShopSpot(ShopSpotKind.Curio, area, CurioOrder, curios[i]));
+                curioSprites.Add(Draw("Curio", area, CurioColor, CounterOrder + 2).gameObject);
+                spots.Add(new ShopSpot(ShopSpotKind.Curio, area, curios[i]));
             }
         }
 
-        /// <summary>In the evening the shop is dark, except for the lamp beside the bed.</summary>
-        public void SetEvening(bool isEvening)
+        private void DrawStreet()
         {
-            evening.SetActive(isEvening);
-            flame.SetActive(isEvening);
+            Draw("Sky", Rect.MinMaxRect(-4.6f, -3.4f, 4.6f, 3.6f), SkyColor, StreetOrder);
+            DrawHouse(-4.6f, 2.2f, 3.6f, new Color(0.53f, 0.55f, 0.6f));
+            DrawHouse(-2.2f, 1.7f, 2.7f, new Color(0.6f, 0.55f, 0.52f));
+            DrawHouse(1.1f, 1.5f, 3.1f, new Color(0.56f, 0.54f, 0.6f));
+            DrawHouse(2.8f, 1.9f, 2.4f, new Color(0.6f, 0.57f, 0.5f));
+            Draw("Ground", Rect.MinMaxRect(-4.6f, -3.4f, 4.6f, -1.2f), GroundColor, StreetOrder + 3);
         }
 
-        public void PutOutLamp() => flame.SetActive(false);
-
-        /// <summary>The spot at a position in the world, or null. A curio comes before the furniture under it.</summary>
-        public ShopSpot SpotAt(Vector2 position) => spots
-            .Where(spot => spot.Area.Contains(position))
-            .OrderByDescending(spot => spot.SortingOrder)
-            .FirstOrDefault();
-
-        private void DrawBedside()
+        private void DrawHouse(float left, float width, float height, Color color)
         {
-            Draw("Screen", screen, WoodColor, FurnitureOrder);
-            Draw("Bed", bed, WoodColor, FurnitureOrder);
+            const float ground = -1.2f;
+            var top = new Vector2(left + width / 2f, ground + height + 0.7f);
+            Draw("House", new Rect(left, ground, width, height), color, StreetOrder + 1);
+            Draw("Roof", new[]
+            {
+                new Vector2(left - 0.12f, ground + height), top, top, new Vector2(left + width + 0.12f, ground + height)
+            }, RoofColor, StreetOrder + 1);
 
-            Rect sheet = Inset(bed, 0.1f);
-            Draw("Blanket", sheet, BlanketColor, FurnitureOrder + 1);
-            var pillow = new Rect(sheet.xMin + 0.2f, sheet.yMax - 0.6f, sheet.width - 0.4f, 0.45f);
-            Draw("Pillow", pillow, PillowColor, FurnitureOrder + 2);
-            Draw("Lamp", new Rect(lamp - new Vector2(0.15f, 0.3f), new Vector2(0.3f, 0.3f)), WoodColor, FurnitureOrder);
+            foreach (float x in new[] { 0.25f, 0.62f })
+            {
+                foreach (float y in new[] { 0.4f, 0.7f })
+                {
+                    Draw("Window", new Rect(left + width * x, ground + height * y, 0.28f, 0.4f), WindowColor,
+                        StreetOrder + 2);
+                }
+            }
         }
 
-        private void DrawFlame()
+        private void DrawShutter()
         {
-            SpriteRenderer sprite = PlaceholderSprite.Create("Flame", transform, lamp, new Vector2(0.4f, 0.5f),
-                FlameColor, EveningOrder + 2);
-            sprite.sprite = PlaceholderSprite.Flame;
-            flame = sprite.gameObject;
+            const float slatHeight = 0.58f;
+            shutter = new GameObject("Shutter").transform;
+            shutter.SetParent(transform, false);
 
-            // A child of the flame, to go out with it. Its size counts in that of the flame.
-            PlaceholderSprite.Create("Glow", flame.transform, new Vector2(0f, 0.3f), new Vector2(12.5f, 10f),
-                GlowColor, EveningOrder + 1).sprite = PlaceholderSprite.Glow;
+            var area = Rect.MinMaxRect(-4.6f, -3.4f, 4.6f, 3.6f);
+            PlaceholderSprite.CreateQuad("Shutter", shutter, Quad.Corners(area), ShutterColor, ShutterOrder);
+            for (float y = area.yMin; y < area.yMax; y += slatHeight)
+            {
+                PlaceholderSprite.CreateQuad("Slat", shutter, Quad.Corners(new Rect(area.xMin, y, area.width, 0.07f)),
+                    SlatColor, ShutterOrder + 1);
+            }
         }
 
-        private ShopSpot AddSpot(ShopSpotKind kind, Rect area)
+        private void DrawStall()
         {
-            var spot = new ShopSpot(kind, area, FurnitureOrder);
-            spots.Add(spot);
-            return spot;
+            const int stripes = 8;
+            float stripeWidth = Opening.width / stripes;
+            for (int i = 0; i < stripes; i++)
+            {
+                Draw("Awning", new Rect(Opening.xMin + i * stripeWidth, 2.6f, stripeWidth, 0.85f),
+                    i % 2 == 0 ? AwningLight : AwningDark, StallOrder);
+            }
+
+            Draw("Ceiling", new[]
+            {
+                At(-HalfWidth, CeilingHeight, 1f), At(-HalfWidth, CeilingHeight, FarDepth),
+                At(HalfWidth, CeilingHeight, FarDepth), At(HalfWidth, CeilingHeight, 1f)
+            }, CeilingColor, StallOrder + 1);
+
+            DrawSide(-HalfWidth);
+            DrawSide(HalfWidth);
+
+            Draw("Counter", new[]
+            {
+                At(-HalfWidth, -CounterDrop, 1f), At(-HalfWidth, -CounterDrop, CounterDepth),
+                At(HalfWidth, -CounterDrop, CounterDepth), At(HalfWidth, -CounterDrop, 1f)
+            }, CounterColor, CounterOrder);
+            Draw("Counter edge", new[]
+            {
+                At(-HalfWidth, -CounterDrop, CounterDepth), At(-HalfWidth, 0.2f - CounterDrop, CounterDepth),
+                At(HalfWidth, 0.2f - CounterDrop, CounterDepth), At(HalfWidth, -CounterDrop, CounterDepth)
+            }, CounterEdgeColor, CounterOrder + 1);
         }
+
+        private void DrawSide(float x)
+        {
+            // The wall goes on below the counter, so that nothing shows between them.
+            Draw("Wall", Side(x, -8f, CeilingHeight, 1f, FarDepth), WallColor, StallOrder + 2);
+            Draw("Post", Side(x, -8f, CeilingHeight, FarDepth + 0.035f, FarDepth), PostColor, StallOrder + 3);
+
+            for (int i = 0; i + 1 < BoardHeights.Length; i++)
+            {
+                Vector2[] shelf = Side(x, BoardHeights[i], BoardHeights[i + 1], NearShelfDepth, FarShelfDepth);
+                Draw("Shelf", shelf, ShelfColor, StallOrder + 3);
+                spots.Add(new ShopSpot(ShopSpotKind.Shelf, shelf));
+            }
+
+            foreach (float height in BoardHeights)
+            {
+                Draw("Board", Side(x, height - BoardThickness / 2f, height + BoardThickness / 2f, NearShelfDepth,
+                    FarShelfDepth), BoardColor, StallOrder + 4);
+            }
+        }
+
+        /// <summary>A part of the left or the right wall.</summary>
+        private static Vector2[] Side(float x, float bottom, float top, float near, float far)
+        {
+            // On the left wall the near end is on the left, on the right wall it is on the right.
+            float left = x < 0f ? near : far;
+            float right = x < 0f ? far : near;
+            return new[] { At(x, bottom, left), At(x, top, left), At(x, top, right), At(x, bottom, right) };
+        }
+
+        private static Vector2 At(float x, float y, float depth) => VanishingPoint + depth * new Vector2(x, y);
 
         private SpriteRenderer Draw(string label, Rect area, Color color, int sortingOrder) =>
-            PlaceholderSprite.Create(label, transform, area.center, area.size, color, sortingOrder);
+            Draw(label, Quad.Corners(area), color, sortingOrder);
 
-        private static Rect Inset(Rect rect, float border) =>
-            new Rect(rect.position + border * Vector2.one, rect.size - 2f * border * Vector2.one);
+        private SpriteRenderer Draw(string label, Vector2[] corners, Color color, int sortingOrder) =>
+            PlaceholderSprite.CreateQuad(label, transform, corners, color, sortingOrder);
     }
 }
