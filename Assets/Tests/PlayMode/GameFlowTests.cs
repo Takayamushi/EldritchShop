@@ -1,0 +1,82 @@
+#if UNITY_EDITOR
+using System.Collections;
+using EldritchShop.Game;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace EldritchShop.Tests
+{
+    public sealed class GameFlowTests
+    {
+        private GameFlow flow;
+
+        [UnitySetUp]
+        public IEnumerator StartGame()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Main.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            flow = Object.FindFirstObjectByType<GameFlow>();
+            yield return WaitForScene();
+        }
+
+        [UnityTest]
+        public IEnumerator TheGameRunsFromTheFirstNightIntoTheSecond()
+        {
+            AssertIn(GamePhase.Exploration, "Dungeon", 1);
+
+            yield return Advance();
+            AssertIn(GamePhase.RewardOverview, "Dungeon", 1);
+
+            yield return Advance();
+            AssertIn(GamePhase.Preparation, "Shop", 1);
+
+            yield return Advance();
+            AssertIn(GamePhase.OpenShop, "Shop", 1);
+
+            for (int customer = 1; customer <= 2; customer++)
+            {
+                yield return Advance();
+                AssertIn(GamePhase.CustomerInteraction, "Shop", 1);
+                Assert.That(flow.Cycle.CustomersToday, Is.EqualTo(customer));
+
+                yield return Advance();
+                AssertIn(GamePhase.OpenShop, "Shop", 1);
+            }
+
+            yield return Advance();
+            AssertIn(GamePhase.Closed, "Shop", 1);
+
+            yield return Advance();
+            AssertIn(GamePhase.Exploration, "Dungeon", 2);
+        }
+
+        private IEnumerator Advance()
+        {
+            flow.Advance();
+            yield return WaitForScene();
+        }
+
+        private IEnumerator WaitForScene()
+        {
+            float deadline = Time.realtimeSinceStartup + 10f;
+            do
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), "The scene did not load.");
+                yield return null;
+            }
+            while (flow.IsLoading);
+        }
+
+        private void AssertIn(GamePhase phase, string scene, int dayNumber)
+        {
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(phase));
+            Assert.That(flow.Cycle.DayNumber, Is.EqualTo(dayNumber));
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(scene));
+            Assert.That(SceneManager.sceneCount, Is.EqualTo(2), "Only Main and one other scene stay loaded.");
+        }
+    }
+}
+#endif
