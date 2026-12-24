@@ -15,10 +15,11 @@ namespace EldritchShop.Game
         [Tooltip("Disabled in the scene, until the day begins.")]
         [SerializeField] private ShopSelection selection;
         [SerializeField] private CurioPanel curioPanel;
+        [SerializeField] private DaySummary summary;
         [SerializeField] private FallingAsleep fallingAsleep;
         [SerializeField] private ScreenFade fade;
         [Tooltip("Leaves time to see the shutter come down.")]
-        [SerializeField, Min(0f)] private float secondsBeforeBedroom = 1.2f;
+        [SerializeField, Min(0f)] private float secondsBeforeSummary = 1.2f;
 
         private readonly GUIContent content = new GUIContent();
         private GameFlow flow;
@@ -35,10 +36,23 @@ namespace EldritchShop.Game
             selection.Selected += Describe;
             selection.Chosen += Choose;
             curioPanel.Closed += PutCurioBack;
+            shop.CustomerArrived += DescribeAgain;
+            summary.Closed += LeaveShop;
 
             shop.ShowCurios(flow.Storage.Shelves, flow.Storage.Unshelved);
             selection.enabled = true;
             selection.Use(shop.Spots, shop.Counter);
+        }
+
+        private void Update()
+        {
+            if (flow == null)
+                return;
+
+            // Looking at a curio takes no time, so that nobody comes in behind the panel.
+            if (!curioPanel.IsOpen)
+                flow.PassTime(Time.deltaTime);
+            shop.ShowTime(flow.Hours.Now, flow.Cycle.Phase == GamePhase.CustomerInteraction);
         }
 
         private void OnDestroy()
@@ -60,7 +74,7 @@ namespace EldritchShop.Game
                     break;
                 case GamePhase.Closed:
                     shop.SetOpen(false);
-                    StartCoroutine(GoToBedroom());
+                    StartCoroutine(SumUpDay());
                     return;
                 case GamePhase.Exploration:
                     StopAllCoroutines();
@@ -72,10 +86,17 @@ namespace EldritchShop.Game
             selection.Select(shop.Counter);
         }
 
-        private IEnumerator GoToBedroom()
+        private IEnumerator SumUpDay()
         {
             StopSelecting();
-            yield return new WaitForSeconds(secondsBeforeBedroom);
+            yield return new WaitForSeconds(secondsBeforeSummary);
+            summary.Open(flow.Cycle.DayNumber, flow.Cycle.CustomersToday, flow.Sales);
+        }
+
+        private void LeaveShop() => StartCoroutine(GoToBedroom());
+
+        private IEnumerator GoToBedroom()
+        {
             yield return fade.FadeTo(1f);
             shop.gameObject.SetActive(false);
             bedroom.gameObject.SetActive(true);
@@ -87,11 +108,19 @@ namespace EldritchShop.Game
         private void Choose(ShopSpot spot)
         {
             if (spot.Kind == ShopSpotKind.Counter)
-                flow.Advance();
+                UseCounter();
             else if (spot.Kind == ShopSpotKind.Bed)
                 StartCoroutine(GoToSleep());
             else
                 LookAt(spot.Curio);
+        }
+
+        private void UseCounter()
+        {
+            // While the shop is open, customers come by themselves. Someone who is still walking up cannot be sent away,
+            // because the player may have meant to choose something else.
+            if (flow.Cycle.Phase == GamePhase.Preparation || shop.IsCustomerAtCounter)
+                flow.Advance();
         }
 
         private void LookAt(CurioItem curio)
@@ -123,6 +152,12 @@ namespace EldritchShop.Game
             content.text = string.Empty;
         }
 
+        private void DescribeAgain()
+        {
+            if (selection.enabled)
+                Describe(selection.Current);
+        }
+
         private void Describe(ShopSpot spot) => content.text = TextFor(spot);
 
         private string TextFor(ShopSpot spot)
@@ -149,9 +184,10 @@ namespace EldritchShop.Game
                 case GamePhase.Preparation:
                     return "Open the shop";
                 case GamePhase.CustomerInteraction:
-                    return "See the customer out";
+                    string customer = flow.CurrentCustomer.FirstName;
+                    return shop.IsCustomerAtCounter ? $"See {customer} out" : $"{customer} is coming";
                 default:
-                    return flow.IsAnotherCustomerComing ? "Wait for a customer" : "Close the shop";
+                    return "Waiting for customers";
             }
         }
 

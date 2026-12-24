@@ -43,6 +43,7 @@ namespace EldritchShop.Shop
         [SerializeField] private CustomerRequest[] requests = Array.Empty<CustomerRequest>();
 
         public string DisplayName => displayName;
+        public string FirstName => displayName.Split(' ')[0];
         public string Peculiarities => peculiarities;
         public HagglingStyle HagglingStyle => hagglingStyle;
         public IReadOnlyList<string> DreamHints => dreamHints;

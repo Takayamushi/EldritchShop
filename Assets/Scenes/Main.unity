@@ -171,7 +171,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dungeonScene: Dungeon
   shopScene: Shop
-  customersPerDay: 2
+  customerPool:
+  - {fileID: 11400000, guid: 23d746d4b6839a06ec450184b1cae215, type: 2}
+  - {fileID: 11400000, guid: fa81316bd8220abbaa0065ba51c7a9bc, type: 2}
+  arrivalHours:
+  - 11
+  - 14
+  secondsPerHour: 5
   startingCurios:
   - {fileID: 11400000, guid: 12be51192edc17317ec69f58bafbac85, type: 2}
   - {fileID: 11400000, guid: c57624c168dc6967ab37ceb736e41c31, type: 2}
@@ -188,9 +194,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   flow: {fileID: 2000002}
-  customers:
-  - {fileID: 11400000, guid: 23d746d4b6839a06ec450184b1cae215, type: 2}
-  - {fileID: 11400000, guid: fa81316bd8220abbaa0065ba51c7a9bc, type: 2}
 --- !u!114 &2000004
 MonoBehaviour:
   m_ObjectHideFlags: 0
