@@ -62,11 +62,12 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
-        public IEnumerator ANewGameStartsWithTwoIdentifiedCurios()
+        public IEnumerator ANewGameStartsWithTwoIdentifiedCuriosOnTheShelves()
         {
             Assert.That(flow.Storage.Curios.Select(curio => curio.DisplayName),
                 Is.EquivalentTo(new[] { "Chipped Tea Bowl", "Kobold's Bell" }));
             Assert.That(flow.Storage.Curios.All(curio => curio.IsIdentified), Is.True);
+            Assert.That(flow.Storage.Shelved, Is.EqualTo(flow.Storage.Curios));
             yield return null;
         }
 
@@ -105,6 +106,8 @@ namespace EldritchShop.Tests
             yield return Advance();
             AssertIn(GamePhase.Preparation, "Shop", 2);
             Assert.That(flow.Storage.Curios, Is.EqualTo(startingCurios.Concat(flow.LastFinds)));
+            Assert.That(flow.Storage.Shelved, Is.EqualTo(startingCurios));
+            Assert.That(flow.Storage.Unshelved, Is.EqualTo(flow.LastFinds));
             Assert.That(flow.LastFinds[0].IsIdentified, Is.False);
             Assert.That(flow.LastFinds[0].Data.DisplayName, Is.EqualTo("Hearth Keeper's Spoon"));
         }

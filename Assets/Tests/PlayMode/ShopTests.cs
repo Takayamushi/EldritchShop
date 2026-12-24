@@ -188,23 +188,35 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
-        public IEnumerator CuriosInStorageLieOnTheCounter()
+        public IEnumerator TheStartingCuriosStandOnShelvesOnBothSides()
         {
             EnterShop();
 
-            ShopSpot[] curios = CurioSpots();
-            Assert.That(curios.Select(spot => spot.Curio), Is.EqualTo(flow.Storage.Curios));
-            AssertNothingOverlaps(curios);
-            foreach (ShopSpot curio in curios)
+            Assert.That(CurioSpots(), Is.Empty, "A curio lies on the counter.");
+            ShopSpot[] filled = shop.Spots.Where(spot => spot.Kind == ShopSpotKind.Shelf && spot.Curio != null).ToArray();
+            Assert.That(filled.Select(spot => spot.Curio), Is.EqualTo(flow.Storage.Curios));
+            Assert.That(filled.Count(spot => spot.Area.center.x < 0f), Is.EqualTo(1));
+            Assert.That(filled.Count(spot => spot.Area.center.x > 0f), Is.EqualTo(1));
+            foreach (ShopSpot shelf in filled)
             {
-                selection.Select(curio);
-                Assert.That(day.Text, Is.EqualTo(curio.Curio.Data.DisplayName));
+                selection.Select(shelf);
+                Assert.That(day.Text, Is.EqualTo(shelf.Curio.Data.DisplayName));
             }
 
-            CurioItem[] finds = CreateCurios(3);
-            shop.ShowCurios(finds);
+            selection.Select(shop.Spots.First(spot => spot.Kind == ShopSpotKind.Shelf && spot.Curio == null));
+            Assert.That(day.Text, Is.EqualTo("An empty shelf"));
+            yield return null;
+        }
 
-            curios = CurioSpots();
+        [UnityTest]
+        public IEnumerator NewFindsLieOnTheCounterUnidentified()
+        {
+            EnterShop();
+
+            CurioItem[] finds = CreateCurios(3);
+            shop.ShowCurios(flow.Storage.Shelved, finds);
+
+            ShopSpot[] curios = CurioSpots();
             Assert.That(curios.Select(spot => spot.Curio), Is.EqualTo(finds));
             AssertNothingOverlaps(curios);
             selection.Select(curios[1]);
@@ -220,7 +232,7 @@ namespace EldritchShop.Tests
 
             foreach (int curioCount in new[] { 0, 3 })
             {
-                shop.ShowCurios(CreateCurios(curioCount));
+                shop.ShowCurios(flow.Storage.Shelved, CreateCurios(curioCount));
                 var reached = new HashSet<ShopSpot> { shop.Counter };
                 var open = new Queue<ShopSpot>(reached);
                 while (open.Count > 0)

@@ -34,7 +34,7 @@ namespace EldritchShop.Shop
         /// <summary>The smallest upright rectangle around the spot, in world units.</summary>
         public Rect Area { get; }
 
-        /// <summary>Null unless this is a curio.</summary>
+        /// <summary>The curio that lies here, or null.</summary>
         public CurioItem Curio { get; }
 
         public bool Contains(Vector2 position) => Quad.Contains(Corners, position);

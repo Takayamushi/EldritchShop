@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -32,6 +33,8 @@ namespace EldritchShop.Shop
 
         private const float ShutterSpeed = 7f;
         private const float CurioSize = 0.6f;
+        private const float ShelvedCurioSize = 0.8f;
+        private const float ShelvedCurioDepth = 0.75f;
 
         private static readonly Rect Opening = Rect.MinMaxRect(-4.45f, -3.1f, 4.45f, 3.4f);
         private static readonly Rect CurioSpace = new Rect(-6f, -4.6f, 4.2f, 1.2f);
@@ -52,6 +55,12 @@ namespace EldritchShop.Shop
         private static readonly Color AwningLight = new Color(0.92f, 0.86f, 0.74f);
         private static readonly Color AwningDark = new Color(0.72f, 0.27f, 0.25f);
         private static readonly Color CurioColor = new Color(0.6f, 0.45f, 0.75f);
+
+        // Curios go to the left and the right in turn, and to the height of the eyes first.
+        private static readonly (float X, int Level)[] ShelfOrder =
+        {
+            (-HalfWidth, 1), (HalfWidth, 1), (-HalfWidth, 2), (HalfWidth, 2), (-HalfWidth, 0), (HalfWidth, 0)
+        };
 
         private readonly List<ShopSpot> spots = new List<ShopSpot>();
         private readonly List<GameObject> curioSprites = new List<GameObject>();
@@ -78,7 +87,7 @@ namespace EldritchShop.Shop
             DrawStall();
 
             Counter = new ShopSpot(ShopSpotKind.Counter, Opening);
-            spots.Add(Counter);
+            ShowCurios(Array.Empty<CurioItem>(), Array.Empty<CurioItem>());
         }
 
         private void Update()
@@ -97,14 +106,34 @@ namespace EldritchShop.Shop
 
         public void SeeCustomerOut() => customer.Leave();
 
-        /// <summary>Lays the curios out on the counter, in place of those that were there.</summary>
-        public void ShowCurios(IReadOnlyList<CurioItem> curios)
+        /// <summary>Lays curios out on the shelves and the counter, in place of those that were there.</summary>
+        /// <param name="shelved">One for each shelf. Those that find no shelf are left out.</param>
+        public void ShowCurios(IReadOnlyList<CurioItem> shelved, IReadOnlyList<CurioItem> onCounter)
         {
             foreach (GameObject sprite in curioSprites)
                 Destroy(sprite);
             curioSprites.Clear();
-            spots.RemoveAll(spot => spot.Kind == ShopSpotKind.Curio);
+            spots.Clear();
+            spots.Add(Counter);
 
+            for (int i = 0; i < ShelfOrder.Length; i++)
+                AddShelf(ShelfOrder[i].X, ShelfOrder[i].Level, i < shelved.Count ? shelved[i] : null);
+            LayOnCounter(onCounter);
+        }
+
+        private void AddShelf(float x, int level, CurioItem curio)
+        {
+            spots.Add(new ShopSpot(ShopSpotKind.Shelf, ShelfCorners(x, level), curio));
+            if (curio == null)
+                return;
+
+            Vector2 bottom = At(x, BoardHeights[level] + BoardThickness / 2f, ShelvedCurioDepth);
+            var area = new Rect(bottom.x - ShelvedCurioSize / 2f, bottom.y, ShelvedCurioSize, ShelvedCurioSize);
+            curioSprites.Add(Draw("Curio", area, CurioColor, StallOrder + 5).gameObject);
+        }
+
+        private void LayOnCounter(IReadOnlyList<CurioItem> curios)
+        {
             float spacing = CurioSpace.width / Mathf.Max(3, curios.Count);
             float size = Mathf.Min(CurioSize, 0.8f * spacing);
             for (int i = 0; i < curios.Count; i++)
@@ -199,11 +228,7 @@ namespace EldritchShop.Shop
             Draw("Post", Side(x, -8f, CeilingHeight, FarDepth + 0.035f, FarDepth), PostColor, StallOrder + 3);
 
             for (int i = 0; i + 1 < BoardHeights.Length; i++)
-            {
-                Vector2[] shelf = Side(x, BoardHeights[i], BoardHeights[i + 1], NearShelfDepth, FarShelfDepth);
-                Draw("Shelf", shelf, ShelfColor, StallOrder + 3);
-                spots.Add(new ShopSpot(ShopSpotKind.Shelf, shelf));
-            }
+                Draw("Shelf", ShelfCorners(x, i), ShelfColor, StallOrder + 3);
 
             foreach (float height in BoardHeights)
             {
@@ -211,6 +236,10 @@ namespace EldritchShop.Shop
                     FarShelfDepth), BoardColor, StallOrder + 4);
             }
         }
+
+        /// <param name="level">Counts from 0 at the bottom.</param>
+        private static Vector2[] ShelfCorners(float x, int level) =>
+            Side(x, BoardHeights[level], BoardHeights[level + 1], NearShelfDepth, FarShelfDepth);
 
         /// <summary>A part of the left or the right wall.</summary>
         private static Vector2[] Side(float x, float bottom, float top, float near, float far)

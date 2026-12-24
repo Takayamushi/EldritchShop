@@ -33,7 +33,7 @@ namespace EldritchShop.Game
             selection.Selected += Describe;
             selection.Chosen += Choose;
 
-            shop.ShowCurios(flow.Storage.Curios);
+            shop.ShowCurios(flow.Storage.Shelved, flow.Storage.Unshelved);
             selection.enabled = true;
             selection.Use(shop.Spots, shop.Counter);
         }
@@ -110,7 +110,7 @@ namespace EldritchShop.Game
             switch (spot.Kind)
             {
                 case ShopSpotKind.Shelf:
-                    return "An empty shelf";
+                    return spot.Curio != null ? spot.Curio.DisplayName : "An empty shelf";
                 case ShopSpotKind.Curio:
                     return spot.Curio.DisplayName;
                 case ShopSpotKind.Counter:

@@ -18,7 +18,7 @@ namespace EldritchShop.Game
         [SerializeField] private string dungeonScene = "Dungeon";
         [SerializeField] private string shopScene = "Shop";
         [SerializeField, Min(0)] private int customersPerDay = 2;
-        [Tooltip("In storage when a new game starts, already identified.")]
+        [Tooltip("On the shelves when a new game starts, already identified.")]
         [SerializeField] private CurioData[] startingCurios;
 
         private readonly List<CurioItem> lastFinds = new List<CurioItem>();
@@ -45,6 +45,7 @@ namespace EldritchShop.Game
                 var item = new CurioItem(curio);
                 item.Identify();
                 Storage.Add(item);
+                Storage.PutOnShelf(item);
             }
         }
 

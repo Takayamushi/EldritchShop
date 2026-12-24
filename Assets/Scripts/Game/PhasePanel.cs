@@ -49,7 +49,8 @@ namespace EldritchShop.Game
                 case GamePhase.RewardOverview:
                     return "reward overview";
                 case GamePhase.Preparation:
-                    return $"preparing the shop\nCurios in storage: {flow.Storage.Curios.Count}";
+                    return "preparing the shop\n"
+                        + $"Curios on the shelves: {flow.Storage.Shelved.Count}, on the counter: {flow.Storage.Unshelved.Count}";
                 case GamePhase.OpenShop:
                     return "the shop is open, time is running";
                 case GamePhase.CustomerInteraction:
