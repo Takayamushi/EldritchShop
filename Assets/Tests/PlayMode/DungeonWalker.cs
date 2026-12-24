@@ -121,28 +121,30 @@ namespace EldritchShop.Tests
             return null;
         }
 
-        /// <summary>Goes through the nearest door, whatever room is behind it.</summary>
+        /// <summary>Goes through the nearest door and stops there, whatever room is behind it.</summary>
         public IEnumerator LeaveRoom()
         {
-            Vector2Int corner = Layout.RoomOf(Player.Cell) * Layout.RoomSize;
-            var doors = new List<Vector2Int>();
-            for (int x = 0; x < Layout.RoomSize.x; x++)
+            Vector2Int room = Layout.RoomOf(Player.Cell);
+            List<Vector2Int> way = null;
+            for (int x = 0; x < Layout.Width; x++)
             {
-                for (int y = 0; y < Layout.RoomSize.y; y++)
+                for (int y = 0; y < Layout.Height; y++)
                 {
-                    Vector2Int cell = corner + new Vector2Int(x, y);
-                    if (Layout.IsDoor(cell))
-                        doors.Add(cell);
+                    var cell = new Vector2Int(x, y);
+                    bool isBehindDoor = Array.Exists(Directions, direction => Layout.IsDoor(cell)
+                        && Layout.IsWalkable(cell + direction) && Layout.RoomOf(cell + direction) == room);
+                    if (!isBehindDoor || Layout.RoomOf(cell) == room)
+                        continue;
+
+                    List<Vector2Int> candidate = FindPath(Player.Cell, cell);
+                    if (candidate != null && (way == null || candidate.Count < way.Count))
+                        way = candidate;
                 }
             }
 
-            doors.Sort((a, b) => FindPath(Player.Cell, a).Count.CompareTo(FindPath(Player.Cell, b).Count));
-            yield return WalkTo(doors[0]);
-
-            Vector2Int room = Layout.RoomOf(Player.Cell);
-            yield return Move(Array.Find(Directions, direction =>
-                map.CanMove(Player.Cell, Layout.Step(Player.Cell, direction))
-                && Layout.RoomOf(Layout.Step(Player.Cell, direction)) != room));
+            Assert.That(way, Is.Not.Null, "The room has no way out.");
+            foreach (Vector2Int direction in way)
+                yield return Move(direction);
         }
 
         /// <summary>Makes one move on the beat, and waits for the next beat.</summary>
