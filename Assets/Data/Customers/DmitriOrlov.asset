@@ -27,3 +27,9 @@ MonoBehaviour:
     - {fileID: 11400000, guid: da9a9527b579fde146154abec5e856af, type: 2}
     - {fileID: 11400000, guid: d2e989ecdcfde1c0902df2b046dac763, type: 2}
     - {fileID: 11400000, guid: c57624c168dc6967ab37ceb736e41c31, type: 2}
+    rightCurioLine: "That is the one! My grandmother had one just like it, only better."
+    wrongCurioLine: "That? The spirit would laugh at me, and so would my grandmother. Show me something else."
+  offerLine: "I am no fool, though. {offer} coins."
+  tooMuchLine: "{price}! For that, my grandmother bought a whole goat. {offer}, because you have an honest face."
+  soldLine: "{price} coins. My grandmother would have paid less, but she is not here. Good day!"
+  outOfPatienceLine: "{price} coins! My grandmother would have walked out long ago. So do I!"

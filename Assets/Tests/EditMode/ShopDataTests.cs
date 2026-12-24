@@ -59,6 +59,19 @@ namespace EldritchShop.Tests
 
         [Test]
         [Category("Customers")]
+        public void EveryCustomerNamesThePricesWhileHaggling()
+        {
+            foreach (CustomerData customer in LoadAll<CustomerData>())
+            {
+                Assert.That(customer.OfferLine(17), Does.Contain("17").And.Not.Contain("{"), customer.name);
+                Assert.That(customer.TooMuchLine(43, 17), Does.Contain("17").And.Not.Contain("{"), customer.name);
+                Assert.That(customer.SoldLine(43), Does.Not.Contain("{"), customer.name);
+                Assert.That(customer.OutOfPatienceLine(43, 17), Does.Not.Contain("{"), customer.name);
+            }
+        }
+
+        [Test]
+        [Category("Customers")]
         public void ARequestAcceptsOnlyItsMatchingCurios()
         {
             CustomerRequest request = Load<CustomerData>("Customers/SolangePierre").Requests[0];

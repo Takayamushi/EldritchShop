@@ -13,7 +13,7 @@ namespace EldritchShop.Shop
         private readonly CurioItem[] shelves = new CurioItem[ShelfCount];
         private readonly HashSet<CurioData> collected = new HashSet<CurioData>();
 
-        /// <summary>Raised after a curio was added, or moved to or from a shelf.</summary>
+        /// <summary>Raised after a curio was added or removed, or moved to or from a shelf.</summary>
         public event Action Changed;
 
         /// <summary>All of them, in the order they were found.</summary>
@@ -57,6 +57,17 @@ namespace EldritchShop.Shop
             if (!IsShelved(curio))
                 throw new InvalidOperationException($"{curio.DisplayName} is not on a shelf.");
             shelves[Array.IndexOf(shelves, curio)] = null;
+            Changed?.Invoke();
+        }
+
+        /// <summary>Takes a curio out for good, also off its shelf.</summary>
+        public void Remove(CurioItem curio)
+        {
+            if (!curios.Remove(curio))
+                throw new InvalidOperationException($"The player does not own {curio.DisplayName}.");
+            int shelf = Array.IndexOf(shelves, curio);
+            if (shelf >= 0)
+                shelves[shelf] = null;
             Changed?.Invoke();
         }
 

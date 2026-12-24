@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,6 +15,11 @@ namespace EldritchShop.Game
         private const int LookAround = 0;
         private const int SeeOut = 1;
 
+        // The options while haggling.
+        private const int AskForMore = 0;
+        private const int TakeOffer = 1;
+        private const int NoOption = -1;
+
         [SerializeField] private ShopView shop;
         [Tooltip("Inactive in the scene, until the shop has closed.")]
         [SerializeField] private BedroomView bedroom;
@@ -28,7 +34,11 @@ namespace EldritchShop.Game
         [SerializeField] private ConversationBox conversation;
 
         private readonly GUIContent content = new GUIContent();
+        private readonly List<Action> answers = new List<Action>();
         private GameFlow flow;
+
+        // What the player is about to ask for while haggling.
+        private int price;
 
         /// <summary>Tells what the selected spot is or does. Empty while nothing can be selected.</summary>
         public string Text => content.text;
@@ -42,8 +52,10 @@ namespace EldritchShop.Game
             selection.Selected += Describe;
             selection.Chosen += Choose;
             curioPanel.Closed += PutCurioBack;
+            curioPanel.Offered += Offer;
             shop.CustomerArrived += Greet;
-            conversation.Chosen += EndConversation;
+            conversation.Chosen += Answer;
+            conversation.Adjusted += AdjustPrice;
             summary.Closed += LeaveShop;
 
             shop.ShowCurios(flow.Storage.Shelves, flow.Storage.Unshelved);
@@ -144,41 +156,151 @@ namespace EldritchShop.Game
                 Talk(flow.CurrentRequest.Lines, LookAround);
         }
 
-        private void Talk(IEnumerable<string> lines, int selected)
+        /// <summary>Lets the customer say what they are looking for.</summary>
+        private void Talk(IEnumerable<string> lines, int selected) => Say(lines, selected, LookAroundOption(null), SeeOutOption());
+
+        private (string, Action) LookAroundOption(CurioItem selected) => ("Look around the shop", () =>
+        {
+            flow.HearRequest();
+            ReturnToShop(selected);
+        });
+
+        private (string, Action) SeeOutOption() => ($"See {flow.CurrentCustomer.FirstName} out", () =>
+        {
+            flow.HearRequest();
+            SeeCustomerOut();
+        });
+
+        private void Say(IEnumerable<string> lines, int selected, params (string Label, Action Do)[] options) =>
+            Say(lines, selected, NoOption, options);
+
+        /// <param name="priceOption">The option that sets the price to ask for, or -1 for none.</param>
+        private void Say(IEnumerable<string> lines, int selected, int priceOption, params (string Label, Action Do)[] options)
         {
             StopSelecting();
-            CustomerData customer = flow.CurrentCustomer;
-            conversation.Open(customer.DisplayName, lines, new[] { "Look around the shop", $"See {customer.FirstName} out" },
-                selected);
+            answers.Clear();
+            answers.AddRange(options.Select(option => option.Do));
+            conversation.Open(flow.CurrentCustomer.DisplayName, lines, options.Select(option => option.Label), selected,
+                priceOption);
         }
 
-        private void EndConversation(int option)
-        {
-            conversation.Close();
-            flow.HearRequest();
-            selection.enabled = true;
-            if (option == SeeOut)
-                flow.Advance();
-            else
-                selection.Select(shop.Counter);
-        }
+        private void Answer(int option) => answers[option]();
 
         private void LookAt(CurioItem curio)
         {
             StopSelecting();
-            curioPanel.Open(curio, flow.Storage, flow.Identification, flow.Cycle.Phase == GamePhase.Preparation);
+            bool canOffer = shop.IsCustomerAtCounter && flow.HeardRequest.Length > 0;
+            curioPanel.Open(curio, flow.Storage, flow.Identification, flow.Cycle.Phase == GamePhase.Preparation,
+                canOffer ? flow.CurrentCustomer.FirstName : null);
         }
 
         private void PutCurioBack()
         {
             // It looks different once it is identified, and may stand somewhere else.
-            CurioItem curio = selection.Current.Curio;
-            shop.ShowCurios(flow.Storage.Shelves, flow.Storage.Unshelved);
-            selection.enabled = true;
-            selection.Use(shop.Spots, shop.Spots.First(spot => spot.Curio == curio));
+            ReturnToShop(selection.Current.Curio);
 
             if (shop.IsCustomerAtCounter && flow.HeardRequest.Length == 0)
                 Greet();
+        }
+
+        /// <summary>Lets the player select again, with every curio in its place.</summary>
+        /// <param name="selected">The curio that is selected at first. Null for the counter.</param>
+        private void ReturnToShop(CurioItem selected)
+        {
+            conversation.Close();
+            shop.ShowMood(CustomerMood.Neutral);
+            LayOutCurios(selected);
+        }
+
+        private void LayOutCurios(CurioItem selected)
+        {
+            shop.ShowCurios(flow.Storage.Shelves, flow.Storage.Unshelved);
+            selection.enabled = true;
+            selection.Use(shop.Spots, selected == null ? shop.Counter : shop.Spots.First(spot => spot.Curio == selected));
+        }
+
+        /// <summary>The customer leaves in the mood they are in.</summary>
+        private void SeeCustomerOut()
+        {
+            conversation.Close();
+            LayOutCurios(null);
+            flow.Advance();
+        }
+
+        private void Offer(CurioItem curio)
+        {
+            shop.ShowCurios(flow.Storage.Shelves, flow.Storage.Unshelved, curio);
+            CustomerRequest request = flow.CurrentRequest;
+            if (!request.IsFulfilledBy(curio.Data))
+            {
+                shop.ShowMood(CustomerMood.Displeased);
+                Say(new[] { request.WrongCurioLine }, 0, LookAroundOption(curio), SeeOutOption());
+                return;
+            }
+
+            flow.Haggling.Begin(curio);
+            shop.ShowMood(CustomerMood.Pleased);
+            Haggle($"{request.RightCurioLine} {flow.CurrentCustomer.OfferLine(flow.Haggling.Offer)}", TakeOffer);
+        }
+
+        /// <summary>Lets the player take the offer, ask for more or keep the curio.</summary>
+        private void Haggle(string line, int selected)
+        {
+            Haggling haggling = flow.Haggling;
+            (string, Action) take = ($"Take {haggling.Offer} coins", () => Sell(haggling.Offer));
+            (string, Action) putBack = ("Put it back", () => ReturnToShop(haggling.Curio));
+            if (haggling.CanAsk)
+            {
+                price = haggling.HighestAsk;
+                Say(new[] { line }, selected, AskForMore, (AskOption(), Ask), take, putBack);
+                ShowPrice();
+            }
+            else
+            {
+                Say(new[] { line }, 0, take, putBack);
+            }
+
+            conversation.ShowPatience(haggling.Patience, haggling.MostPatience);
+        }
+
+        private string AskOption() => $"Ask for {price} coins";
+
+        private void AdjustPrice(int step)
+        {
+            price = Mathf.Clamp(price + step, flow.Haggling.Offer + 1, flow.Haggling.HighestAsk);
+            ShowPrice();
+        }
+
+        private void ShowPrice() =>
+            conversation.ShowPrice(AskOption(), flow.Haggling.Offer, price, flow.Haggling.HighestAsk);
+
+        private void Ask()
+        {
+            Haggling haggling = flow.Haggling;
+            HagglingAnswer answer = haggling.Ask(price);
+            if (answer == HagglingAnswer.Agreed)
+            {
+                Sell(price);
+                return;
+            }
+
+            shop.ShowMood(CustomerMood.Displeased);
+            if (answer == HagglingAnswer.Refused)
+            {
+                Haggle(flow.CurrentCustomer.TooMuchLine(price, haggling.Offer), AskForMore);
+                return;
+            }
+
+            Say(new[] { flow.CurrentCustomer.OutOfPatienceLine(price, haggling.Offer) }, 0, ("Goodbye", SeeCustomerOut));
+            conversation.ShowPatience(haggling.Patience, haggling.MostPatience);
+        }
+
+        private void Sell(int coins)
+        {
+            flow.Sell(flow.Haggling.Curio, coins);
+            shop.ShowCurios(flow.Storage.Shelves, flow.Storage.Unshelved);
+            shop.ShowMood(CustomerMood.Pleased);
+            Say(new[] { flow.CurrentCustomer.SoldLine(coins) }, 0, ("Goodbye", SeeCustomerOut));
         }
 
         private IEnumerator GoToSleep()

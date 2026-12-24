@@ -12,7 +12,7 @@ Paths below are under `Assets/Scripts` unless they say otherwise.
 
 ## Day and night (`Game/`)
 - `GameFlow`: runs the phases, loads scenes; `DayNightCycle`: the order of the phases
-- `ShopDay`: the shop scene from morning to the bedroom; `ShopDayData`: its customers, hours and texts
+- `ShopDay`: the shop scene from morning to the bedroom, with offering and haggling; `ShopDayData`: its customers, hours and texts
 - `ShopHours`: time of day, halts when a customer arrives; `DayBar`: shows the time left
 - `DaySales`, `DaySummary`: what was sold; `RewardOverview`: finds, after the night
 - `PhasePanel`: placeholder phase name and night key
@@ -20,8 +20,9 @@ Paths below are under `Assets/Scripts` unless they say otherwise.
 ## Shop (`Shop/`)
 - Views: `ShopView` (seller's view, shelves), `StreetView` (street and its light), `BedroomView`, `FallingAsleep`
 - Selecting: `ShopSelection` (mouse, keys, gamepad), `ShopSpot` (a selectable place), `SpotNavigation` (arrow keys)
-- Curios: `CurioData` (definition), `CurioItem` (one owned), `Inventory`, `Identification`, `CurioPanel` (identify, price, shelve)
-- Customers: `CustomerData` (requests, lines, haggling style), `CustomerFigure`, `ConversationBox`
+- Curios: `CurioData` (definition), `CurioItem` (one owned), `Inventory`, `Identification`, `CurioPanel` (identify, price, shelve, offer)
+- Customers: `CustomerData` (requests, lines, haggling style), `CustomerFigure` (walks, mood), `ConversationBox` (lines, options, patience, price bar)
+- Haggling: `Haggling` (rules of one visit, no scene), `HagglingData` (its values); `Game/ShopDay` leads through it
 - Other: `Wallet`, `ShopClock`; values in `MoneyData`, `SleepData`
 
 ## Dungeon (`Dungeon/`)

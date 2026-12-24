@@ -35,9 +35,12 @@ namespace EldritchShop.Shop
         private const float CurioSize = 0.6f;
         private const float ShelvedCurioSize = 0.8f;
         private const float ShelvedCurioDepth = 0.75f;
+        private const int OfferedCurioOrder = CustomerOrder + 9;
 
         private static readonly Rect Opening = Rect.MinMaxRect(-4.45f, -3.1f, 4.45f, 3.4f);
         private static readonly Rect CurioSpace = new Rect(-6f, -4.6f, 4.2f, 1.2f);
+        // Beside the customer, above the conversation, also when it is tall with a price bar.
+        private static readonly Rect OfferedCurio = new Rect(2.46f, -0.74f, ShelvedCurioSize, ShelvedCurioSize);
         private static readonly Vector2 ClockPosition = new Vector2(5.5f, -3.15f);
 
         private static readonly Color WallColor = new Color(0.34f, 0.2f, 0.12f);
@@ -127,9 +130,13 @@ namespace EldritchShop.Shop
 
         public void SeeCustomerOut() => customer.Leave();
 
+        public void ShowMood(CustomerMood mood) => customer.ShowMood(mood);
+
         /// <summary>Lays curios out on the shelves and the counter, in place of those that were there.</summary>
         /// <param name="shelves">What stands on each shelf. Null for an empty one.</param>
-        public void ShowCurios(IReadOnlyList<CurioItem> shelves, IReadOnlyList<CurioItem> onCounter)
+        /// <param name="offered">Stands before the customer in place of its shelf, and cannot be selected. Null for none.</param>
+        public void ShowCurios(IReadOnlyList<CurioItem> shelves, IReadOnlyList<CurioItem> onCounter,
+            CurioItem offered = null)
         {
             foreach (GameObject sprite in curioSprites)
                 Destroy(sprite);
@@ -139,11 +146,13 @@ namespace EldritchShop.Shop
 
             for (int i = 0; i < shelves.Count; i++)
             {
-                if (shelves[i] != null)
+                if (shelves[i] != null && shelves[i] != offered)
                     PutOnShelf(ShelfOrder[i].X, ShelfOrder[i].Level, shelves[i]);
             }
 
             LayOnCounter(onCounter);
+            if (offered != null)
+                curioSprites.Add(Draw("Offered curio", OfferedCurio, ColorOf(offered), OfferedCurioOrder).gameObject);
         }
 
         private void PutOnShelf(float x, int level, CurioItem curio)

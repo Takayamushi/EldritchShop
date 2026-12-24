@@ -173,6 +173,7 @@ MonoBehaviour:
   shopScene: Shop
   day: {fileID: 11400000, guid: 4eba9a6dfaa3424a8475dc6c82f5e0af, type: 2}
   money: {fileID: 11400000, guid: 964db35ecb2c438d809761828cfde5d9, type: 2}
+  haggling: {fileID: 11400000, guid: 78932292a8724058ab8d890c1c1e5f6f, type: 2}
 --- !u!114 &2000003
 MonoBehaviour:
   m_ObjectHideFlags: 0

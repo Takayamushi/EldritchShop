@@ -116,12 +116,53 @@ namespace EldritchShop.Tests
             Assert.That(customer.FindProblem(), Does.Contain("is empty"));
         }
 
+        [TestCase("lowestLimitPercent", 140, "above the highest limit", TestName = "ALowestLimitAboveTheHighestIsReported")]
+        [TestCase("firstOfferPercent", 110, "first offer is above", TestName = "AFirstOfferAboveTheLowestLimitIsReported")]
+        public void HagglingValuesThatContradictEachOtherAreReported(string property, int value, string problem)
+        {
+            HagglingData haggling = CreateHaggling();
+            var serialized = new SerializedObject(haggling);
+            serialized.FindProperty(property).intValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Assert.That(haggling.FindProblem(), Does.Contain(problem));
+            Assert.That(haggling.Summary, Is.Empty);
+        }
+
+        [Test]
+        public void HagglingSaysWhatACustomerOffersAndPays()
+        {
+            HagglingData haggling = CreateHaggling();
+
+            Assert.That(haggling.FindProblem(), Is.Empty);
+            Assert.That(haggling.Summary,
+                Is.EqualTo("For a curio worth 20 coins, a customer first offers 15 and pays at most 20 to 26."));
+        }
+
+        [Test]
+        public void ACustomerWithoutHagglingLinesStillNamesThePrices()
+        {
+            CustomerData customer = CreateCustomer("A", HagglingStyle.Easy);
+
+            Assert.That(customer.OfferLine(17), Does.Contain("17").And.Not.Contain("{"));
+            Assert.That(customer.TooMuchLine(43, 17), Does.Contain("43").And.Contain("17").And.Not.Contain("{"));
+            Assert.That(customer.SoldLine(43), Does.Contain("43").And.Not.Contain("{"));
+            Assert.That(customer.OutOfPatienceLine(43, 17), Does.Contain("43").And.Not.Contain("{"));
+        }
+
         private SerializedObject CopyTheFirstDungeon(out DungeonData copy)
         {
             var original = AssetDatabase.LoadAssetAtPath<DungeonData>("Assets/Data/Dungeons/FirstDreamDungeon.asset");
             copy = Object.Instantiate(original);
             created.Add(copy);
             return new SerializedObject(copy);
+        }
+
+        private HagglingData CreateHaggling()
+        {
+            var haggling = ScriptableObject.CreateInstance<HagglingData>();
+            created.Add(haggling);
+            return haggling;
         }
 
         /// <summary>A day from 9 to 17 at 2 seconds per hour, with the customers A and B.</summary>

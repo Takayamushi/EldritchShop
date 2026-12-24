@@ -27,3 +27,9 @@ MonoBehaviour:
     - {fileID: 11400000, guid: d2e989ecdcfde1c0902df2b046dac763, type: 2}
     - {fileID: 11400000, guid: cdbb2657ba87bf2c8226b1d7574db388, type: 2}
     - {fileID: 11400000, guid: 12be51192edc17317ec69f58bafbac85, type: 2}
+    rightCurioLine: "Yes. The house will like it."
+    wrongCurioLine: "No. The house will not like that."
+  offerLine: "I give you {offer} coins."
+  tooMuchLine: "{price} is too much. {offer}."
+  soldLine: "{price}. Fine. Here. Exactly {price}. Good day."
+  outOfPatienceLine: "{price}. No. I am tired now. Good day."
