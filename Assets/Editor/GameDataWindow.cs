@@ -75,7 +75,9 @@ namespace EldritchShop.EditorTools
             itemColumn = new VisualElement();
             content = new ScrollView { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             content.style.flexGrow = 1f;
-            content.style.paddingLeft = 14f;
+            // Inside of the scrolled area, because the arrows of lists stick out to the left and fields to the right.
+            content.contentContainer.style.paddingLeft = 15f;
+            content.contentContainer.style.paddingRight = 4f;
             content.style.paddingRight = 10f;
             content.style.paddingTop = 8f;
 
@@ -221,6 +223,8 @@ namespace EldritchShop.EditorTools
             heading.style.marginBottom = 4f;
             // Finds the file, such as to delete it.
             var showFile = new Button(() => EditorGUIUtility.PingObject(data)) { text = "Show file" };
+            // Ends where the fields end.
+            showFile.style.marginRight = -2f;
             var top = new VisualElement();
             top.style.flexDirection = FlexDirection.Row;
             top.style.justifyContent = Justify.SpaceBetween;
