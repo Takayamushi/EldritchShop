@@ -55,6 +55,7 @@ namespace EldritchShop.Shop
         private static readonly Color AwningLight = new Color(0.92f, 0.86f, 0.74f);
         private static readonly Color AwningDark = new Color(0.72f, 0.27f, 0.25f);
         private static readonly Color CurioColor = new Color(0.6f, 0.45f, 0.75f);
+        private static readonly Color UnidentifiedColor = new Color(0.38f, 0.34f, 0.44f);
 
         // Curios go to the left and the right in turn, and to the height of the eyes first.
         private static readonly (float X, int Level)[] ShelfOrder =
@@ -116,20 +117,16 @@ namespace EldritchShop.Shop
             spots.Clear();
             spots.Add(Counter);
 
-            for (int i = 0; i < ShelfOrder.Length; i++)
-                AddShelf(ShelfOrder[i].X, ShelfOrder[i].Level, i < shelved.Count ? shelved[i] : null);
+            for (int i = 0; i < Mathf.Min(ShelfOrder.Length, shelved.Count); i++)
+                PutOnShelf(ShelfOrder[i].X, ShelfOrder[i].Level, shelved[i]);
             LayOnCounter(onCounter);
         }
 
-        private void AddShelf(float x, int level, CurioItem curio)
+        private void PutOnShelf(float x, int level, CurioItem curio)
         {
-            spots.Add(new ShopSpot(ShopSpotKind.Shelf, ShelfCorners(x, level), curio));
-            if (curio == null)
-                return;
-
             Vector2 bottom = At(x, BoardHeights[level] + BoardThickness / 2f, ShelvedCurioDepth);
             var area = new Rect(bottom.x - ShelvedCurioSize / 2f, bottom.y, ShelvedCurioSize, ShelvedCurioSize);
-            curioSprites.Add(Draw("Curio", area, CurioColor, StallOrder + 5).gameObject);
+            AddCurio(curio, area, StallOrder + 5);
         }
 
         private void LayOnCounter(IReadOnlyList<CurioItem> curios)
@@ -140,10 +137,17 @@ namespace EldritchShop.Shop
             {
                 var center = new Vector2(CurioSpace.xMin + (i + 0.5f) * spacing, CurioSpace.center.y);
                 var area = new Rect(center - 0.5f * size * Vector2.one, size * Vector2.one);
-                curioSprites.Add(Draw("Curio", area, CurioColor, CounterOrder + 2).gameObject);
-                spots.Add(new ShopSpot(ShopSpotKind.Curio, area, curios[i]));
+                AddCurio(curios[i], area, CounterOrder + 2);
             }
         }
+
+        private void AddCurio(CurioItem curio, Rect area, int sortingOrder)
+        {
+            curioSprites.Add(Draw("Curio", area, ColorOf(curio), sortingOrder).gameObject);
+            spots.Add(new ShopSpot(ShopSpotKind.Curio, area, curio));
+        }
+
+        private static Color ColorOf(CurioItem curio) => curio.IsIdentified ? CurioColor : UnidentifiedColor;
 
         private void DrawStreet()
         {

@@ -4,7 +4,7 @@ namespace EldritchShop.Shop
 {
     public enum ShopSpotKind
     {
-        Shelf,
+        /// <summary>A curio on a shelf or on the counter.</summary>
         Curio,
 
         /// <summary>The open side of the stall, where customers come. It leads on through the day.</summary>
@@ -34,7 +34,7 @@ namespace EldritchShop.Shop
         /// <summary>The smallest upright rectangle around the spot, in world units.</summary>
         public Rect Area { get; }
 
-        /// <summary>The curio that lies here, or null.</summary>
+        /// <summary>The curio of a curio spot. Null for the others.</summary>
         public CurioItem Curio { get; }
 
         public bool Contains(Vector2 position) => Quad.Contains(Corners, position);

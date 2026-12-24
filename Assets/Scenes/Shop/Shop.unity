@@ -363,6 +363,8 @@ GameObject:
   - component: {fileID: 3000004}
   - component: {fileID: 3000005}
   - component: {fileID: 3000006}
+  - component: {fileID: 3000007}
+  - component: {fileID: 3000008}
   m_Layer: 0
   m_Name: Shop Day
   m_TagString: Untagged
@@ -432,6 +434,7 @@ MonoBehaviour:
   shop: {fileID: 3100002}
   bedroom: {fileID: 3200002}
   selection: {fileID: 3000003}
+  curioPanel: {fileID: 3000008}
   fallingAsleep: {fileID: 3000004}
   fade: {fileID: 3000006}
   secondsBeforeBedroom: 1.2
@@ -448,6 +451,31 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   seconds: 0.6
+--- !u!114 &3000007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3000000}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64ca2afd4d9371c496c65f6b4738e9f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &3000008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3000000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87938671e51a4c55a8a4e69abd441d92, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  menu: {fileID: 3000007}
 --- !u!1 &3100000
 GameObject:
   m_ObjectHideFlags: 0

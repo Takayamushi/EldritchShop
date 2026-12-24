@@ -6,7 +6,8 @@ using UnityEngine.InputSystem;
 namespace EldritchShop
 {
     /// <summary>
-    /// A title with a list of options, for the mouse, the keyboard and a gamepad, until there is a real interface.
+    /// A title with a list of options, and text between them if needed, for the mouse, the keyboard and a gamepad,
+    /// until there is a real interface.
     /// Hidden while it is disabled.
     /// </summary>
     public sealed class PlaceholderMenu : MonoBehaviour
@@ -18,12 +19,16 @@ namespace EldritchShop
         private const float OptionHeight = 0.06f;
         private const float Spacing = 0.015f;
         private const float Width = 0.6f;
+        private const float TextHeight = 0.32f;
+        private const float WidthWithText = 0.9f;
 
         private static readonly Color SelectedColor = new Color(1f, 0.8f, 0.4f);
         private static readonly Color OptionColor = new Color(0.7f, 0.7f, 0.8f);
+        private static readonly Color BackdropColor = new Color(0f, 0f, 0f, 0.7f);
 
         private readonly List<string> options = new List<string>();
         private string title;
+        private string text;
         private InputAction navigate;
         private InputAction submit;
         private InputAction cancel;
@@ -41,6 +46,10 @@ namespace EldritchShop
 
         public IReadOnlyList<string> Options => options;
         public int Selected { get; private set; }
+
+        private bool HasText => !string.IsNullOrEmpty(text);
+
+        private float OptionsTop => TitleHeight + 3f * Spacing + (HasText ? TextHeight : 0f);
 
         private void Awake()
         {
@@ -63,9 +72,11 @@ namespace EldritchShop
             lastPointer = point.ReadValue<Vector2>();
         }
 
-        public void Show(string newTitle, IEnumerable<string> newOptions, int selected = 0)
+        /// <param name="newText">Stands between the title and the options, on a darkened screen. Can be left out.</param>
+        public void Show(string newTitle, IEnumerable<string> newOptions, int selected = 0, string newText = "")
         {
             title = newTitle;
+            text = newText;
             options.Clear();
             options.AddRange(newOptions);
             Selected = selected;
@@ -103,13 +114,23 @@ namespace EldritchShop
         private void OnGUI()
         {
             if (style == null)
-                style = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter };
+                style = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+
+            if (HasText)
+            {
+                GUI.color = BackdropColor;
+                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+            }
 
             style.normal.textColor = Color.white;
             style.fontSize = (int)(0.05f * Screen.height);
             GUI.Label(TitleRect(), title, style);
 
             style.fontSize = (int)(0.03f * Screen.height);
+            if (HasText)
+                GUI.Label(TextRect(), text, style);
+
             for (int i = 0; i < options.Count; i++)
             {
                 bool isSelected = i == Selected;
@@ -133,14 +154,16 @@ namespace EldritchShop
 
         private Rect TitleRect() => RowRect(0f, TitleHeight);
 
-        private Rect OptionRect(int option) =>
-            RowRect(TitleHeight + 3f * Spacing + option * (OptionHeight + Spacing), OptionHeight);
+        private Rect TextRect() => RowRect(TitleHeight + Spacing, TextHeight);
+
+        private Rect OptionRect(int option) => RowRect(OptionsTop + option * (OptionHeight + Spacing), OptionHeight);
 
         private Rect RowRect(float top, float height)
         {
-            float total = TitleHeight + 3f * Spacing + options.Count * (OptionHeight + Spacing);
+            float total = OptionsTop + options.Count * (OptionHeight + Spacing);
+            float width = HasText ? WidthWithText : Width;
             float unit = Screen.height;
-            return new Rect((Screen.width - Width * unit) / 2f, ((1f - total) / 2f + top) * unit, Width * unit,
+            return new Rect((Screen.width - width * unit) / 2f, ((1f - total) / 2f + top) * unit, width * unit,
                 height * unit);
         }
     }

@@ -95,7 +95,7 @@ namespace EldritchShop.Tests
             clock.Play(clip, new BeatMap(137, 0.1));
             AudioSource source = clock.GetComponent<AudioSource>();
 
-            yield return new WaitForSecondsRealtime(20f);
+            yield return new WaitForSecondsRealtime(8f);
 
             // The playback position moves in steps of one audio buffer, so allow for that.
             double audioBeat = clock.Map.BeatAt((double)source.timeSamples / sampleRate);

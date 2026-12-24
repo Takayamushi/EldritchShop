@@ -20,19 +20,31 @@ namespace EldritchShop.Game
         [SerializeField, Min(0)] private int customersPerDay = 2;
         [Tooltip("On the shelves when a new game starts, already identified.")]
         [SerializeField] private CurioData[] startingCurios;
+        [Tooltip("Coins at the start of a new game. Enough to identify every curio of the first night.")]
+        [SerializeField, Min(0)] private int startingCoins = 15;
+        [Tooltip("Coins to identify one curio.")]
+        [SerializeField, Min(1)] private int identificationFee = 5;
 
         private readonly List<CurioItem> lastFinds = new List<CurioItem>();
         private string loadedScene;
+        private bool isDayTest;
         private DungeonRun run;
 
         public DayNightCycle Cycle { get; } = new DayNightCycle();
 
         public Inventory Storage { get; } = new Inventory();
 
+        public Wallet Wallet { get; } = new Wallet();
+
+        public Identification Identification { get; private set; }
+
         /// <summary>What the player brought back from the latest night.</summary>
         public IReadOnlyList<CurioItem> LastFinds => lastFinds;
 
         public bool IsAnotherCustomerComing => Cycle.CustomersToday < customersPerDay;
+
+        /// <summary>Raised in place of the night while only the day is tested.</summary>
+        public event Action DayTestEnded;
 
         /// <summary>True from the change of phase until its scene is ready.</summary>
         public bool IsLoading { get; private set; }
@@ -40,6 +52,8 @@ namespace EldritchShop.Game
         private void Awake()
         {
             Cycle.PhaseChanged += ShowSceneFor;
+            Wallet.Earn(startingCoins);
+            Identification = new Identification(Storage, Wallet, identificationFee);
             foreach (CurioData curio in startingCurios)
             {
                 var item = new CurioItem(curio);
@@ -50,6 +64,17 @@ namespace EldritchShop.Game
         }
 
         private void Start() => ShowSceneFor(Cycle.Phase);
+
+        /// <summary>
+        /// Goes on to the second morning, as if the player had brought curios back from the first night.
+        /// Falling asleep then ends the test. Call this right after a new game has been activated.
+        /// </summary>
+        public void BeginDayTest(IEnumerable<CurioData> finds)
+        {
+            isDayTest = true;
+            Store(finds);
+            Cycle.SkipToNextMorning();
+        }
 
         /// <summary>
         /// Takes the usual next step. A stand-in for what will end each phase,
@@ -92,14 +117,14 @@ namespace EldritchShop.Game
         private void EndNight()
         {
             run.Stop();
-            StoreFinds();
+            Store(run.FoundCurios);
             Cycle.EndExploration();
         }
 
-        private void StoreFinds()
+        private void Store(IEnumerable<CurioData> finds)
         {
             lastFinds.Clear();
-            foreach (CurioData curio in run.FoundCurios)
+            foreach (CurioData curio in finds)
             {
                 var item = new CurioItem(curio);
                 lastFinds.Add(item);
@@ -109,6 +134,12 @@ namespace EldritchShop.Game
 
         private void ShowSceneFor(GamePhase phase)
         {
+            if (isDayTest && Cycle.IsNight)
+            {
+                DayTestEnded?.Invoke();
+                return;
+            }
+
             string scene = Cycle.IsNight ? dungeonScene : shopScene;
             if (scene != loadedScene)
                 StartCoroutine(SwitchTo(scene));

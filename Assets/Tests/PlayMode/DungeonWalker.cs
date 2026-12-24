@@ -11,7 +11,7 @@ namespace EldritchShop.Tests
     /// <summary>Plays the dungeon in the loaded scene: walks on the beat, at a high BPM to keep tests short.</summary>
     public sealed class DungeonWalker
     {
-        private const double Bpm = 240;
+        private const double Bpm = 720;
 
         private static readonly Vector2Int[] Directions =
             { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };

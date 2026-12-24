@@ -40,9 +40,14 @@ namespace EldritchShop.Game
         public void WakeUp()
         {
             Require(GamePhase.RewardOverview);
-            DayNumber++;
-            CustomersToday = 0;
-            Enter(GamePhase.Preparation);
+            StartDay();
+        }
+
+        /// <summary>Leaves out the rest of the day and the night after it, for tests of the day alone.</summary>
+        public void SkipToNextMorning()
+        {
+            Require(GamePhase.Preparation);
+            StartDay();
         }
 
         public void OpenShop() => Move(GamePhase.Preparation, GamePhase.OpenShop);
@@ -59,6 +64,13 @@ namespace EldritchShop.Game
         public void CloseShop() => Move(GamePhase.OpenShop, GamePhase.Closed);
 
         public void GoToSleep() => Move(GamePhase.Closed, GamePhase.Exploration);
+
+        private void StartDay()
+        {
+            DayNumber++;
+            CustomersToday = 0;
+            Enter(GamePhase.Preparation);
+        }
 
         private void Move(GamePhase from, GamePhase to)
         {

@@ -72,6 +72,13 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        public IEnumerator ANewGameStartsWithCoinsForThreeIdentifications()
+        {
+            Assert.That(flow.Wallet.Coins, Is.GreaterThanOrEqualTo(3 * flow.Identification.Fee));
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator DyingEndsTheNight()
         {
             yield return StartTheNight();
