@@ -20,7 +20,7 @@ namespace EldritchShop.Dungeon
 
         private void Start()
         {
-            Room = map.Layout.RoomOf(map.Layout.Start);
+            Room = map.Layout.RoomOf(player.Cell);
             foreach (Vector2Int room in map.Layout.Rooms)
                 map.SetRoomVisible(room, room == Room);
             view.position = PositionFor(Room);

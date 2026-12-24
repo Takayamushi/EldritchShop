@@ -14,6 +14,9 @@ namespace EldritchShop.Game
 
         private readonly GUIContent content = new GUIContent();
 
+        /// <summary>Empty outside the reward overview.</summary>
+        public string Text => content.text;
+
         private void Awake() => useGUILayout = false;
 
         private void OnEnable() => flow.Cycle.PhaseChanged += Describe;

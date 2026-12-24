@@ -86,18 +86,23 @@ namespace EldritchShop.Dungeon
             if (IsSolved || map.Layout.RoomOf(movement.Cell) != room)
                 return;
 
-            if (hasBegun)
-                OnMove(attempt);
-            else
+            if (!hasBegun)
                 BeginAt(attempt.Judgement.Beat);
+
+            // The move that brought the player into the room is not a part of the puzzle.
+            bool isEntering = attempt.Result == MoveResult.Moved
+                && map.Layout.RoomOf(movement.Cell - attempt.Direction) != room;
+            if (!isEntering)
+                OnMove(attempt);
         }
 
         private void HandleBeat(int beat)
         {
-            if (!hasBegun || IsSolved || !movement.isActiveAndEnabled)
+            if (IsSolved || !movement.isActiveAndEnabled || map.Layout.RoomOf(movement.Cell) != room)
                 return;
 
-            if (beat < lastBeat)
+            // The player can also start in the room, without a move into it.
+            if (!hasBegun || beat < lastBeat)
                 BeginAt(beat);
             lastBeat = beat;
             OnBeat(beat);

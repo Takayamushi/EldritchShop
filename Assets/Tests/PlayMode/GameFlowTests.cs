@@ -20,6 +20,8 @@ namespace EldritchShop.Tests
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Main.unity",
                 new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            Object.FindFirstObjectByType<PlaceholderMenu>().Choose(0);
             flow = Object.FindFirstObjectByType<GameFlow>();
             yield return WaitForScene();
         }
@@ -92,6 +94,22 @@ namespace EldritchShop.Tests
             Assert.That(flow.Storage.Curios, Is.EqualTo(flow.LastFinds));
             Assert.That(flow.Storage.Curios[0].IsIdentified, Is.False);
             Assert.That(flow.Storage.Curios[0].Data.DisplayName, Is.EqualTo("Hearth Keeper's Spoon"));
+        }
+
+        [UnityTest]
+        public IEnumerator TheRewardOverviewNamesEveryCurioFoundBeforeTheExit()
+        {
+            var walker = new DungeonWalker();
+            yield return walker.SpeedUp();
+            // From the last to the first, because the way from the first to the second leads over the exit.
+            for (int i = walker.Layout.CurioSpots.Count - 1; i >= 0; i--)
+                yield return walker.WalkTo(walker.Layout.CurioSpots[i]);
+            yield return walker.WalkTo(walker.FindTile(DungeonTile.Exit));
+
+            AssertIn(GamePhase.RewardOverview, "Dungeon", 1);
+            Assert.That(flow.LastFinds.Count, Is.EqualTo(3));
+            string text = Object.FindFirstObjectByType<RewardOverview>().Text;
+            Assert.That(text.Split("\n- ").Length - 1, Is.EqualTo(3), text);
         }
 
         [UnityTest]

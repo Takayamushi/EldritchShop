@@ -62,6 +62,8 @@ namespace EldritchShop.Dungeon
                 CreateInput(actions, "MoveLeft", Vector2Int.left),
                 CreateInput(actions, "MoveRight", Vector2Int.right)
             };
+
+            PlaceAt(map.Layout.Start);
         }
 
         private void OnEnable()
@@ -91,10 +93,12 @@ namespace EldritchShop.Dungeon
             }
         }
 
-        private void Start()
+        /// <summary>Puts the player on a tile without a move.</summary>
+        public void PlaceAt(Vector2Int cell)
         {
-            Cell = map.Layout.Start;
-            transform.position = map.CellToWorld(Cell);
+            Cell = cell;
+            slideProgress = 1f;
+            transform.position = map.CellToWorld(cell);
         }
 
         private void Update()

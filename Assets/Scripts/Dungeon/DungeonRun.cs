@@ -15,10 +15,14 @@ namespace EldritchShop.Dungeon
         [SerializeField] private BeatClock clock;
 
         private readonly List<CurioData> foundCurios = new List<CurioData>();
+        private Vector2Int room;
 
         public event Action<CurioData> CurioFound;
 
         public event Action Ended;
+
+        /// <summary>The player went through a door.</summary>
+        public event Action RoomLeft;
 
         /// <summary>The player keeps these however the visit ends.</summary>
         public IReadOnlyList<CurioData> FoundCurios => foundCurios;
@@ -35,8 +39,15 @@ namespace EldritchShop.Dungeon
             movement.MoveAttempted -= CheckTile;
         }
 
-        /// <summary>Leaves out the curios that the player collected on an earlier night.</summary>
-        public void RemoveCollected(Predicate<CurioData> isCollected) => map.RemoveCurios(isCollected);
+        private void Start() => room = map.Layout.RoomOf(movement.Cell);
+
+        /// <summary>Starts the visit in another room than usual. Call it before the first frame.</summary>
+        /// <param name="cellInRoom">Counted from the bottom left of the room.</param>
+        public void StartIn(Vector2Int startRoom, Vector2Int cellInRoom) =>
+            movement.PlaceAt(startRoom * map.Layout.RoomSize + cellInRoom);
+
+        /// <summary>Leaves out curios, such as those that the player collected on an earlier night.</summary>
+        public void RemoveCurios(Predicate<CurioData> shouldRemove) => map.RemoveCurios(shouldRemove);
 
         /// <summary>The player can no longer move or get hurt, and the beat stops.</summary>
         public void Stop()
@@ -60,6 +71,13 @@ namespace EldritchShop.Dungeon
 
             if (map.Layout.TileAt(movement.Cell) == DungeonTile.Exit)
                 End();
+
+            Vector2Int newRoom = map.Layout.RoomOf(movement.Cell);
+            if (newRoom != room)
+            {
+                room = newRoom;
+                RoomLeft?.Invoke();
+            }
         }
 
         private void End() => Ended?.Invoke();
