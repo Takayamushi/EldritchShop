@@ -38,7 +38,7 @@ namespace EldritchShop.Dungeon
         private const float LongestSlideInBeats = 0.25f;
 
         [SerializeField] private BeatClock clock;
-        [SerializeField] private Room room;
+        [SerializeField] private DungeonMap map;
         [SerializeField, Min(0.01f)] private float slideSeconds = 0.1f;
 
         private (InputAction action, Action<InputAction.CallbackContext> handler)[] inputs;
@@ -54,13 +54,13 @@ namespace EldritchShop.Dungeon
 
         private void Awake()
         {
-            InputActionMap map = InputSystem.actions.FindActionMap("Dungeon", true);
+            InputActionMap actions = InputSystem.actions.FindActionMap("Dungeon", true);
             inputs = new[]
             {
-                CreateInput(map, "MoveUp", Vector2Int.up),
-                CreateInput(map, "MoveDown", Vector2Int.down),
-                CreateInput(map, "MoveLeft", Vector2Int.left),
-                CreateInput(map, "MoveRight", Vector2Int.right)
+                CreateInput(actions, "MoveUp", Vector2Int.up),
+                CreateInput(actions, "MoveDown", Vector2Int.down),
+                CreateInput(actions, "MoveLeft", Vector2Int.left),
+                CreateInput(actions, "MoveRight", Vector2Int.right)
             };
         }
 
@@ -82,12 +82,19 @@ namespace EldritchShop.Dungeon
                 action.performed -= handler;
                 action.Disable();
             }
+
+            // Finish the slide, so that the player does not stop between two tiles.
+            if (slideProgress < 1f)
+            {
+                slideProgress = 1f;
+                transform.position = slideTo;
+            }
         }
 
         private void Start()
         {
-            Cell = room.Layout.Start;
-            transform.position = room.CellToWorld(Cell);
+            Cell = map.Layout.Start;
+            transform.position = map.CellToWorld(Cell);
         }
 
         private void Update()
@@ -118,19 +125,19 @@ namespace EldritchShop.Dungeon
 
             lastUsedBeat = judgement.Beat;
             Vector2Int target = Cell + direction;
-            if (!room.Layout.IsWalkable(target))
+            if (!map.Layout.IsWalkable(target))
                 return MoveResult.Blocked;
 
             Cell = target;
             slideFrom = transform.position;
-            slideTo = room.CellToWorld(target);
+            slideTo = map.CellToWorld(target);
             slideProgress = 0f;
             return MoveResult.Moved;
         }
 
         private void ForgetUsedBeat() => lastUsedBeat = -1;
 
-        private (InputAction, Action<InputAction.CallbackContext>) CreateInput(InputActionMap map, string action,
-            Vector2Int direction) => (map.FindAction(action, true), context => TryMove(direction, context.time));
+        private (InputAction, Action<InputAction.CallbackContext>) CreateInput(InputActionMap actions, string action,
+            Vector2Int direction) => (actions.FindAction(action, true), context => TryMove(direction, context.time));
     }
 }
