@@ -3,6 +3,7 @@ using System.Collections;
 using EldritchShop.Dungeon;
 using EldritchShop.Game;
 using EldritchShop.Rhythm;
+using EldritchShop.Shop;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -94,6 +95,22 @@ namespace EldritchShop.Tests
             Assert.That(flow.Storage.Curios, Is.EqualTo(flow.LastFinds));
             Assert.That(flow.Storage.Curios[0].IsIdentified, Is.False);
             Assert.That(flow.Storage.Curios[0].Data.DisplayName, Is.EqualTo("Hearth Keeper's Spoon"));
+        }
+
+        [UnityTest]
+        public IEnumerator TheRewardOverviewNamesEveryCurioFoundBeforeTheExit()
+        {
+            var walker = new DungeonWalker();
+            yield return walker.SpeedUp();
+            foreach (Vector2Int spot in walker.Layout.CurioSpots)
+                yield return walker.WalkTo(spot);
+            yield return walker.WalkTo(walker.FindTile(DungeonTile.Exit));
+
+            AssertIn(GamePhase.RewardOverview, "Dungeon", 1);
+            Assert.That(flow.LastFinds.Count, Is.EqualTo(3));
+            string text = Object.FindFirstObjectByType<RewardOverview>().Text;
+            foreach (CurioItem find in flow.LastFinds)
+                Assert.That(text, Does.Contain(find.DisplayName));
         }
 
         [UnityTest]

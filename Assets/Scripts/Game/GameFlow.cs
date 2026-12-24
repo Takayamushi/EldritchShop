@@ -33,7 +33,7 @@ namespace EldritchShop.Game
         /// <summary>True from the change of phase until its scene is ready.</summary>
         public bool IsLoading { get; private set; }
 
-        private void Awake() => Cycle.PhaseChanged += EnterPhase;
+        private void Awake() => Cycle.PhaseChanged += ShowSceneFor;
 
         private void Start() => ShowSceneFor(Cycle.Phase);
 
@@ -49,7 +49,7 @@ namespace EldritchShop.Game
             switch (Cycle.Phase)
             {
                 case GamePhase.Exploration:
-                    Cycle.EndExploration();
+                    EndNight();
                     break;
                 case GamePhase.RewardOverview:
                     Cycle.WakeUp();
@@ -74,15 +74,12 @@ namespace EldritchShop.Game
             }
         }
 
-        private void EnterPhase(GamePhase phase)
+        /// <summary>Stores the finds before the phase changes, so that everyone who hears of the change can read them.</summary>
+        private void EndNight()
         {
-            if (phase == GamePhase.RewardOverview)
-            {
-                run.Stop();
-                StoreFinds();
-            }
-
-            ShowSceneFor(phase);
+            run.Stop();
+            StoreFinds();
+            Cycle.EndExploration();
         }
 
         private void StoreFinds()
@@ -118,7 +115,7 @@ namespace EldritchShop.Game
             if (scene == dungeonScene)
             {
                 run = FindFirstObjectByType<DungeonRun>();
-                run.Ended += Cycle.EndExploration;
+                run.Ended += EndNight;
                 run.RemoveCurios(Storage.HasCollected);
             }
 
