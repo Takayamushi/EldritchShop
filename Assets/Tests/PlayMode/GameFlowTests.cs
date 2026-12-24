@@ -70,6 +70,49 @@ namespace EldritchShop.Tests
             AssertIn(GamePhase.Preparation, "Shop", 1);
         }
 
+        [UnityTest]
+        public IEnumerator CuriosFoundBeforeDyingAreInStorageTheNextMorning()
+        {
+            var walker = new DungeonWalker();
+            yield return walker.SpeedUp();
+            yield return walker.WalkTo(walker.Layout.CurioSpots[2]);
+            yield return walker.WalkTo(walker.FindTile(DungeonTile.Hazard));
+            yield return walker.WaitForBeats(9);
+
+            AssertIn(GamePhase.RewardOverview, "Dungeon", 1);
+            Assert.That(flow.LastFinds.Count, Is.EqualTo(1));
+
+            yield return Advance();
+            AssertIn(GamePhase.Preparation, "Shop", 1);
+            Assert.That(flow.Storage.Curios, Is.EqualTo(flow.LastFinds));
+            Assert.That(flow.Storage.Curios[0].IsIdentified, Is.False);
+            Assert.That(flow.Storage.Curios[0].Data.DisplayName, Is.EqualTo("Hearth Keeper's Spoon"));
+        }
+
+        [UnityTest]
+        public IEnumerator ACollectedCurioIsGoneTheNextNight()
+        {
+            var firstNight = new DungeonWalker();
+            yield return firstNight.SpeedUp();
+            yield return firstNight.WalkTo(firstNight.Layout.CurioSpots[2]);
+
+            do
+                yield return Advance();
+            while (flow.Cycle.Phase != GamePhase.Exploration);
+            AssertIn(GamePhase.Exploration, "Dungeon", 2);
+
+            yield return null;
+            Assert.That(Object.FindObjectsByType<CurioPickup>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length,
+                Is.EqualTo(2));
+
+            var secondNight = new DungeonWalker();
+            yield return secondNight.SpeedUp();
+            yield return secondNight.WalkTo(secondNight.Layout.CurioSpots[2]);
+            yield return Advance();
+            Assert.That(flow.LastFinds, Is.Empty);
+            Assert.That(flow.Storage.Curios.Count, Is.EqualTo(1));
+        }
+
         private IEnumerator Advance()
         {
             flow.Advance();

@@ -134,6 +134,7 @@ GameObject:
   - component: {fileID: 2000001}
   - component: {fileID: 2000002}
   - component: {fileID: 2000003}
+  - component: {fileID: 2000004}
   m_Layer: 0
   m_Name: Game
   m_TagString: Untagged
@@ -187,3 +188,16 @@ MonoBehaviour:
   customers:
   - {fileID: 11400000, guid: 23d746d4b6839a06ec450184b1cae215, type: 2}
   - {fileID: 11400000, guid: fa81316bd8220abbaa0065ba51c7a9bc, type: 2}
+--- !u!114 &2000004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2000000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: faaccedb34fdb06357b84a8636c8add2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  flow: {fileID: 2000002}
