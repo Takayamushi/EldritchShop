@@ -34,18 +34,19 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
-        public IEnumerator TheCameraLocksToTheRoomThePlayerEnters()
+        public IEnumerator OneStepOntoADoorMovesPlayerAndCameraToTheNextRoom()
         {
             Vector2Int firstRoom = view.Room;
             Vector3 startPosition = Camera.main.transform.position;
             AssertOnlyVisible(firstRoom);
 
-            var lastCellOfRoom = new Vector2Int(walker.Layout.RoomSize.x - 1, walker.Layout.Start.y);
-            yield return walker.WalkTo(lastCellOfRoom);
+            var nextDoor = new Vector2Int(walker.Layout.RoomSize.x, walker.Layout.Start.y);
+            yield return walker.WalkTo(nextDoor + 2 * Vector2Int.left);
             yield return new WaitForSeconds(0.5f);
             Assert.That(Camera.main.transform.position, Is.EqualTo(startPosition), "The camera moved inside a room.");
 
-            yield return walker.WalkTo(lastCellOfRoom + Vector2Int.right);
+            yield return walker.Move(Vector2Int.right);
+            Assert.That(walker.Player.Cell, Is.EqualTo(nextDoor));
             yield return new WaitForSeconds(0.5f);
             Assert.That(view.Room, Is.EqualTo(firstRoom + Vector2Int.right));
             AssertOnlyVisible(view.Room);

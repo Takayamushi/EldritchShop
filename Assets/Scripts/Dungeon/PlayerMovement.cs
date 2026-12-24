@@ -32,7 +32,7 @@ namespace EldritchShop.Dungeon
         public MoveResult Result { get; }
     }
 
-    /// <summary>Moves the player one tile for each input on the beat. An off-beat input does not move the player.</summary>
+    /// <summary>Moves the player one tile for each input on the beat, or through a door into the next room. An off-beat input does not move the player.</summary>
     public sealed class PlayerMovement : MonoBehaviour
     {
         private const float LongestSlideInBeats = 0.25f;
@@ -124,7 +124,7 @@ namespace EldritchShop.Dungeon
                 return MoveResult.BeatAlreadyUsed;
 
             lastUsedBeat = judgement.Beat;
-            Vector2Int target = Cell + direction;
+            Vector2Int target = map.Layout.Step(Cell, direction);
             if (!map.Layout.IsWalkable(target))
                 return MoveResult.Blocked;
 

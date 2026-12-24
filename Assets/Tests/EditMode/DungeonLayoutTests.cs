@@ -44,6 +44,19 @@ namespace EldritchShop.Tests
             Assert.That(layout.CurioSpots, Is.EqualTo(new[] { new Vector2Int(6, 1) }));
         }
 
+        [Test]
+        public void OneStepOntoADoorLeadsIntoTheNextRoom()
+        {
+            DungeonLayout layout = DungeonLayout.Parse("############\n#P....C#####\n############", new Vector2Int(4, 3));
+
+            Assert.That(layout.Step(new Vector2Int(1, 1), Vector2Int.right), Is.EqualTo(new Vector2Int(2, 1)));
+            Assert.That(layout.Step(new Vector2Int(2, 1), Vector2Int.right), Is.EqualTo(new Vector2Int(4, 1)));
+            Assert.That(layout.Step(new Vector2Int(4, 1), Vector2Int.right), Is.EqualTo(new Vector2Int(5, 1)));
+            Assert.That(layout.Step(new Vector2Int(5, 1), Vector2Int.left), Is.EqualTo(new Vector2Int(3, 1)));
+            Assert.That(layout.Step(new Vector2Int(4, 1), Vector2Int.left), Is.EqualTo(new Vector2Int(3, 1)));
+            Assert.That(layout.Step(new Vector2Int(1, 1), Vector2Int.left), Is.EqualTo(new Vector2Int(0, 1)));
+        }
+
         [TestCase("", TestName = "RejectsAnEmptyMap")]
         [TestCase("###\n#.#\n###", TestName = "RejectsAMapWithoutAStart")]
         [TestCase("######\n#P##P#\n######", TestName = "RejectsTwoStarts")]
@@ -93,7 +106,7 @@ namespace EldritchShop.Tests
                 Vector2Int cell = open.Dequeue();
                 foreach (Vector2Int direction in Directions)
                 {
-                    Vector2Int next = cell + direction;
+                    Vector2Int next = layout.Step(cell, direction);
                     if (layout.IsWalkable(next) && layout.TileAt(next) != DungeonTile.Hazard
                         && !enemies.Contains(next) && reached.Add(next))
                         open.Enqueue(next);

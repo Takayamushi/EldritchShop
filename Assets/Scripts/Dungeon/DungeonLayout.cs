@@ -67,6 +67,19 @@ namespace EldritchShop.Dungeon
             return IsWalkable(cell) && (x == 0 || x == RoomSize.x - 1 || y == 0 || y == RoomSize.y - 1);
         }
 
+        /// <summary>
+        /// Where one move leads: the next cell or, when that is a door on the way out of the room,
+        /// the door on the other side. The result can be a wall.
+        /// </summary>
+        public Vector2Int Step(Vector2Int cell, Vector2Int direction)
+        {
+            Vector2Int next = cell + direction;
+            Vector2Int beyond = next + direction;
+            bool leavesRoom = RoomOf(next) == RoomOf(cell) && IsWalkable(next)
+                && IsWalkable(beyond) && RoomOf(beyond) != RoomOf(next);
+            return leavesRoom ? beyond : next;
+        }
+
         public static DungeonLayout Parse(string text, Vector2Int roomSize)
         {
             if (roomSize.x < 3 || roomSize.y < 3)
