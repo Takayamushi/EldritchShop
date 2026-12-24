@@ -48,6 +48,8 @@ Unity.exe -batchmode -projectPath . -runTests -testPlatform EditMode -testCatego
 
 Changed values in `Assets/Data` also need GameData. New tests also need EditorTools, which fails when a test has no category.
 
+To run everything, type `/run-all-tests` to Claude, which reports the results.
+
 ## Where things go
 
 | Path | Contents |
