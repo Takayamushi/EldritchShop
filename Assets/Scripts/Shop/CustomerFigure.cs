@@ -3,10 +3,24 @@ using UnityEngine;
 
 namespace EldritchShop.Shop
 {
+    public enum CustomerMood
+    {
+        Neutral,
+        Pleased,
+        Displeased
+    }
+
     /// <summary>A placeholder customer who walks up to the counter, facing the player, and leaves again.</summary>
     public sealed class CustomerFigure : MonoBehaviour
     {
         private const float FarSize = 0.45f;
+
+        // The corners of the mouth turn up or down with the mood.
+        private const float MouthHeight = 0.56f;
+        private const float MouthThickness = 0.08f;
+        private const float MouthMiddle = 0.24f;
+        private const float MouthCorner = 0.16f;
+        private const float MouthAngle = 35f;
 
         // Where the figure shrinks to when it is far away: on the street, off to the side.
         private static readonly Vector2 ComingFrom = new Vector2(3.8f, -0.6f);
@@ -29,6 +43,8 @@ namespace EldritchShop.Shop
         private SpriteRenderer hair;
         private SpriteRenderer clothes;
         private SpriteRenderer[] parts;
+        private Transform leftCorner;
+        private Transform rightCorner;
 
         // What only one of the looks has.
         private GameObject[] extras;
@@ -43,6 +59,8 @@ namespace EldritchShop.Shop
 
         public bool IsAtCounter => IsHere && closeness >= 1f;
 
+        public CustomerMood Mood { get; private set; }
+
         public void Draw(int sortingOrder)
         {
             clothes = PlaceholderSprite.CreateQuad("Clothes", transform, new[]
@@ -54,11 +72,36 @@ namespace EldritchShop.Shop
             DrawCircle("Face", new Vector2(0f, 1.1f), new Vector2(1.6f, 1.9f), SkinColor, sortingOrder + 2);
             DrawCircle("Eye", new Vector2(-0.36f, 1.2f), new Vector2(0.2f, 0.2f), EyeColor, sortingOrder + 3);
             DrawCircle("Eye", new Vector2(0.36f, 1.2f), new Vector2(0.2f, 0.2f), EyeColor, sortingOrder + 3);
-            PlaceholderSprite.Create("Mouth", transform, new Vector2(0f, 0.56f), new Vector2(0.5f, 0.08f), MouthColor,
-                sortingOrder + 4);
+            PlaceholderSprite.Create("Mouth", transform, new Vector2(0f, MouthHeight),
+                new Vector2(MouthMiddle, MouthThickness), MouthColor, sortingOrder + 5);
+            leftCorner = DrawMouthCorner(sortingOrder + 5);
+            rightCorner = DrawMouthCorner(sortingOrder + 5);
+            ShowMood(CustomerMood.Neutral);
             extras = new[] { DrawBunAndScarf(sortingOrder), DrawHatAndBeard(sortingOrder) };
             parts = GetComponentsInChildren<SpriteRenderer>();
             Place();
+        }
+
+        private Transform DrawMouthCorner(int sortingOrder) => PlaceholderSprite.Create("Corner of the mouth", transform,
+            Vector2.zero, new Vector2(MouthCorner, MouthThickness), MouthColor, sortingOrder).transform;
+
+        public void ShowMood(CustomerMood mood)
+        {
+            Mood = mood;
+            float angle = mood == CustomerMood.Pleased ? MouthAngle : mood == CustomerMood.Displeased ? -MouthAngle : 0f;
+            PlaceMouthCorner(rightCorner, 1f, angle);
+            PlaceMouthCorner(leftCorner, -1f, angle);
+        }
+
+        /// <param name="side">1 for the right, -1 for the left.</param>
+        private static void PlaceMouthCorner(Transform corner, float side, float angle)
+        {
+            // It turns around the end of the middle part, which it overlaps a little.
+            const float reach = MouthCorner / 2f - 0.02f;
+            float radians = angle * Mathf.Deg2Rad;
+            corner.localPosition = new Vector2(side * (MouthMiddle / 2f + reach * Mathf.Cos(radians)),
+                MouthHeight + reach * Mathf.Sin(radians));
+            corner.localRotation = Quaternion.Euler(0f, 0f, side * angle);
         }
 
         private GameObject DrawBunAndScarf(int sortingOrder)
@@ -104,6 +147,7 @@ namespace EldritchShop.Shop
             (hair.color, clothes.color) = Looks[look];
             for (int i = 0; i < extras.Length; i++)
                 extras[i].SetActive(i == look);
+            ShowMood(CustomerMood.Neutral);
             IsHere = true;
             closeness = 0f;
             Place();

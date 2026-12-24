@@ -25,6 +25,11 @@ namespace EldritchShop.Tests
         private const int LookAround = 0;
         private const int SeeOut = 1;
 
+        // The options while haggling.
+        private const int TakeOffer = 0;
+        private const int AskForMore = 1;
+        private const int PutItBack = 2;
+
         private readonly List<CurioData> createdCurios = new List<CurioData>();
         private readonly List<InputDevice> devices = new List<InputDevice>();
         private GameFlow flow;
@@ -1038,6 +1043,210 @@ namespace EldritchShop.Tests
             Assert.That(flow.CurrentRequest.Lines, Is.Not.EqualTo(first));
         }
 
+        [UnityTest]
+        [Category("Customers")]
+        public IEnumerator ACurioCanOnlyBeOfferedOnceTheRequestIsHeard()
+        {
+            EnterShop();
+            CurioItem curio = flow.Storage.Shelved[0];
+            var keep = new[] { "Leave it on the shelf" };
+            selection.Choose();
+
+            // Nobody is there.
+            LookAt(curio);
+            Assert.That(panelMenu.Options, Is.EqualTo(keep));
+            panelMenu.Choose(0);
+
+            // The customer is still walking up, and has not said anything.
+            flow.Advance();
+            LookAt(curio);
+            Assert.That(panelMenu.Options, Is.EqualTo(keep));
+            yield return WaitForTheCustomer();
+            panelMenu.Choose(0);
+
+            HearTheCustomerOut();
+            conversation.Choose(LookAround);
+            LookAt(curio);
+            Assert.That(panelMenu.Options,
+                Is.EqualTo(new[] { $"Offer it to {flow.CurrentCustomer.FirstName}", "Leave it on the shelf" }));
+        }
+
+        [UnityTest]
+        [Category("Customers")]
+        public IEnumerator AWrongCurioIsTurnedDownAndAnotherCanBeOffered()
+        {
+            EnterShop();
+            yield return MeetTheFirstCustomerAndLookAround();
+            CurioItem wrong = StartingCurio(false);
+            var figure = Object.FindFirstObjectByType<CustomerFigure>();
+
+            Offer(wrong);
+
+            Assert.That(conversation.Text, Is.EqualTo(flow.CurrentRequest.WrongCurioLine));
+            Assert.That(figure.Mood, Is.EqualTo(CustomerMood.Displeased));
+            Assert.That(conversation.MostPatience, Is.Zero);
+            Assert.That(flow.Storage.IsShelved(wrong), Is.True);
+            Assert.That(conversation.Options,
+                Is.EqualTo(new[] { "Look around the shop", $"See {flow.CurrentCustomer.FirstName} out" }));
+
+            conversation.Choose(LookAround);
+            Assert.That(figure.Mood, Is.EqualTo(CustomerMood.Neutral));
+            Assert.That(selection.Current.Curio, Is.SameAs(wrong));
+
+            Offer(StartingCurio(true));
+            Assert.That(conversation.Text, Does.Contain(flow.CurrentRequest.RightCurioLine));
+        }
+
+        [UnityTest]
+        [Category("Customers")]
+        public IEnumerator TakingTheOfferSellsTheCurio()
+        {
+            EnterShop();
+            yield return MeetTheFirstCustomerAndLookAround();
+            CurioItem curio = StartingCurio(true);
+
+            Offer(curio);
+
+            Haggling haggling = flow.Haggling;
+            int offer = haggling.Offer;
+            Assert.That(conversation.Text, Does.Contain(flow.CurrentRequest.RightCurioLine));
+            Assert.That(conversation.Text, Does.Contain(flow.CurrentCustomer.OfferLine(offer)));
+            Assert.That(conversation.Options,
+                Is.EqualTo(new[] { $"Take {offer} coins", $"Ask for {haggling.HighestAsk} coins", "Put it back" }));
+            Assert.That(conversation.MostPatience, Is.EqualTo(haggling.MostPatience));
+            Assert.That(conversation.Patience, Is.EqualTo(haggling.MostPatience));
+            int coins = flow.Wallet.Coins;
+
+            conversation.Choose(TakeOffer);
+
+            Assert.That(flow.Wallet.Coins, Is.EqualTo(coins + offer));
+            Assert.That(flow.Sales.CuriosSold, Is.EqualTo(1));
+            Assert.That(flow.Sales.CoinsEarned, Is.EqualTo(offer));
+            Assert.That(flow.Storage.Curios, Does.Not.Contain(curio));
+            Assert.That(shop.Spots.Select(spot => spot.Curio), Does.Not.Contain(curio));
+            Assert.That(conversation.Text, Is.EqualTo(flow.CurrentCustomer.SoldLine(offer)));
+            Assert.That(conversation.Options, Is.EqualTo(new[] { "Goodbye" }));
+
+            float hour = flow.Hours.Now;
+            conversation.Choose(0);
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.OpenShop));
+            Assert.That(shop.HasCustomer, Is.False);
+            Time.timeScale = 20f;
+            yield return WaitUntil(() => flow.Hours.Now > hour, "Time did not go on.");
+        }
+
+        [UnityTest]
+        [Category("Customers")]
+        public IEnumerator AskingForALittleMoreThanTheOfferIsAgreedTo()
+        {
+            EnterShop();
+            yield return MeetTheFirstCustomerAndLookAround();
+            Offer(StartingCurio(true));
+            int lowest = flow.Haggling.Offer + 1;
+            int highest = flow.Haggling.HighestAsk;
+
+            conversation.Adjust(1);
+            Assert.That(conversation.Options[AskForMore], Is.EqualTo($"Ask for {highest} coins"));
+            // More steps than there are coins to go down.
+            for (int i = 0; i < highest; i++)
+                conversation.Adjust(-1);
+            Assert.That(conversation.Options[AskForMore], Is.EqualTo($"Ask for {lowest} coins"));
+            int coins = flow.Wallet.Coins;
+
+            conversation.Choose(AskForMore);
+
+            Assert.That(flow.Wallet.Coins, Is.EqualTo(coins + lowest));
+            Assert.That(conversation.Text, Is.EqualTo(flow.CurrentCustomer.SoldLine(lowest)));
+        }
+
+        [UnityTest]
+        [Category("Customers")]
+        public IEnumerator ACustomerAskedForFarTooMuchLosesPatienceAndLeaves()
+        {
+            EnterShop();
+            CustomerRequest request = flow.Day.CustomersOfDay()[0].Requests[0];
+            CurioItem curio = flow.Storage.Shelved.First(item => request.IsFulfilledBy(item.Data));
+            while (curio.Price < 10 * curio.Data.BasePrice)
+                curio.RaisePrice();
+            yield return MeetTheFirstCustomerAndLookAround();
+            Offer(curio);
+            Haggling haggling = flow.Haggling;
+            int coins = flow.Wallet.Coins;
+
+            int asked = 0;
+            for (int i = 0; i < haggling.MostPatience && conversation.Options.Count > 1; i++)
+            {
+                asked = haggling.HighestAsk;
+                conversation.Choose(AskForMore);
+            }
+
+            Assert.That(conversation.Options, Is.EqualTo(new[] { "Goodbye" }));
+            Assert.That(conversation.Text,
+                Is.EqualTo(flow.CurrentCustomer.OutOfPatienceLine(asked, haggling.Offer)));
+            Assert.That(conversation.Patience, Is.Zero);
+            Assert.That(flow.Storage.IsShelved(curio), Is.True);
+            Assert.That(flow.Wallet.Coins, Is.EqualTo(coins));
+            Assert.That(flow.Sales.CuriosSold, Is.Zero);
+
+            conversation.Choose(0);
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.OpenShop));
+            Assert.That(shop.HasCustomer, Is.False);
+            Assert.That(SpotOf(curio).Curio, Is.SameAs(curio));
+        }
+
+        [UnityTest]
+        [Category("Customers")]
+        public IEnumerator ACurioPutBackIsNotSold()
+        {
+            EnterShop();
+            yield return MeetTheFirstCustomerAndLookAround();
+            CurioItem curio = StartingCurio(true);
+            Offer(curio);
+            int coins = flow.Wallet.Coins;
+
+            conversation.Choose(PutItBack);
+
+            Assert.That(conversation.IsOpen, Is.False);
+            Assert.That(selection.enabled, Is.True);
+            Assert.That(selection.Current.Curio, Is.SameAs(curio));
+            Assert.That(flow.Storage.IsShelved(curio), Is.True);
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.CustomerInteraction));
+            Assert.That(shop.HasCustomer, Is.True);
+            Assert.That(flow.Wallet.Coins, Is.EqualTo(coins));
+            Assert.That(flow.Sales.CuriosSold, Is.Zero);
+        }
+
+        [UnityTest]
+        [Category("Customers")]
+        public IEnumerator AGamepadCanHaggle()
+        {
+            EnterShop();
+            (Gamepad gamepad, Mouse _) = AddAGamepadAndAMouse();
+            yield return MeetTheFirstCustomerAndLookAround();
+            Offer(StartingCurio(true));
+            int highest = flow.Haggling.HighestAsk;
+            yield return WaitFrames(2);
+            Assert.That(conversation.Selected, Is.EqualTo(TakeOffer));
+
+            yield return Send(gamepad, new GamepadState(GamepadButton.DpadRight));
+            Assert.That(conversation.Selected, Is.EqualTo(AskForMore));
+            yield return Send(gamepad, new GamepadState());
+
+            // On the price, left lowers it instead of going back.
+            yield return Send(gamepad, new GamepadState(GamepadButton.DpadLeft));
+            Assert.That(conversation.Selected, Is.EqualTo(AskForMore));
+            Assert.That(conversation.Options[AskForMore], Is.EqualTo($"Ask for {highest - 1} coins"));
+            yield return Send(gamepad, new GamepadState());
+
+            yield return Send(gamepad, new GamepadState(GamepadButton.DpadDown));
+            Assert.That(conversation.Selected, Is.EqualTo(PutItBack));
+            yield return Send(gamepad, new GamepadState());
+
+            yield return Send(gamepad, new GamepadState(GamepadButton.DpadUp));
+            Assert.That(conversation.Selected, Is.EqualTo(AskForMore));
+            yield return Send(gamepad, new GamepadState());
+        }
+
         /// <summary>Finds the objects of the shop, where a new game starts.</summary>
         private void EnterShop()
         {
@@ -1115,6 +1324,23 @@ namespace EldritchShop.Tests
             Assert.That(conversation.IsOpen, Is.True, "The customer does not speak.");
             while (!conversation.IsAtLastLine)
                 conversation.GoOn();
+        }
+
+        private IEnumerator MeetTheFirstCustomerAndLookAround()
+        {
+            yield return MeetTheFirstCustomer();
+            HearTheCustomerOut();
+            conversation.Choose(LookAround);
+        }
+
+        /// <param name="isWanted">Whether the customer who is in the shop is looking for it.</param>
+        private CurioItem StartingCurio(bool isWanted) =>
+            flow.Storage.Shelved.First(curio => flow.CurrentRequest.IsFulfilledBy(curio.Data) == isWanted);
+
+        private void Offer(CurioItem curio)
+        {
+            LookAt(curio);
+            panelMenu.Choose(0);
         }
 
         private void SeeTheCustomerOut()

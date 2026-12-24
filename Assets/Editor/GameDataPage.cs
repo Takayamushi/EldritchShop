@@ -49,7 +49,7 @@ namespace EldritchShop.EditorTools
             var pages = new List<GameDataPage>
             {
                 new GameDataPage("Shop day", typeof(ShopDayData)),
-                new GameDataPage("Money and prices", typeof(MoneyData)),
+                new GameDataPage("Money and prices", typeof(MoneyData), typeof(HagglingData)),
                 new GameDataPage("Curios", typeof(CurioData), "curio", "Curios"),
                 new GameDataPage("Customers", typeof(CustomerData), "customer", "Customers"),
                 new GameDataPage("Dungeon map", typeof(DungeonData)),

@@ -19,6 +19,7 @@ namespace EldritchShop.Game
         [SerializeField] private string shopScene = "Shop";
         [SerializeField] private ShopDayData day;
         [SerializeField] private MoneyData money;
+        [SerializeField] private HagglingData haggling;
 
         private readonly List<CurioItem> lastFinds = new List<CurioItem>();
         private CustomerData[] customersOfDay;
@@ -47,6 +48,9 @@ namespace EldritchShop.Game
 
         /// <summary>The customer who came in last. Only during the day, once someone has come.</summary>
         public CustomerData CurrentCustomer => customersOfDay[Cycle.CustomersToday - 1];
+
+        /// <summary>The haggling with the customer who came in last. Null until someone has come.</summary>
+        public Haggling Haggling { get; private set; }
 
         /// <summary>What the customer who came in last is looking for.</summary>
         public CustomerRequest CurrentRequest => CurrentCustomer.Requests[0];
@@ -99,6 +103,14 @@ namespace EldritchShop.Game
             RequestHeard?.Invoke();
         }
 
+        /// <summary>The curio leaves the shop, and the player gets the coins.</summary>
+        public void Sell(CurioItem curio, int price)
+        {
+            Storage.Remove(curio);
+            Wallet.Earn(price);
+            Sales.Add(price);
+        }
+
         /// <summary>
         /// Lets time pass in the open shop. At the right hours, customers come in and the shop closes.
         /// </summary>
@@ -132,9 +144,15 @@ namespace EldritchShop.Game
                     HeardRequest = string.Empty;
                     Hours.Skip(Cycle.CustomersToday);
                     if (IsAnotherCustomerComing)
+                    {
+                        Haggling = new Haggling(haggling, UnityEngine.Random.value);
                         Cycle.ReceiveCustomer();
+                    }
                     else
+                    {
                         Cycle.CloseShop();
+                    }
+
                     break;
                 case GamePhase.CustomerInteraction:
                     Cycle.SeeCustomerOut();

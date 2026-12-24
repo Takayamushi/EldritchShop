@@ -30,7 +30,15 @@ namespace EldritchShop.Shop
         [Tooltip("Any one of these satisfies the customer.")]
         [SerializeField] private CurioData[] matchingCurios = Array.Empty<CurioData>();
 
+        [Tooltip("The answer to a curio that fits. The first offer follows it.")]
+        [SerializeField, TextArea] private string rightCurioLine;
+        [Tooltip("The answer to a curio that does not fit.")]
+        [SerializeField, TextArea] private string wrongCurioLine;
+
         public string Description => description;
+
+        public string RightCurioLine => CustomerData.LineOr(rightCurioLine, "That is just what I need.");
+        public string WrongCurioLine => CustomerData.LineOr(wrongCurioLine, "That is not what I am looking for.");
 
         /// <summary>What the customer says, from the first line to the last. There is always at least one.</summary>
         public IReadOnlyList<string> Lines => lines.Length > 0 ? lines : new[] { description };
@@ -56,12 +64,38 @@ namespace EldritchShop.Shop
         [SerializeField, TextArea] private string[] dreamHints = Array.Empty<string>();
         [SerializeField] private CustomerRequest[] requests = Array.Empty<CustomerRequest>();
 
+        [Header("Haggling. {price} is what the player asks for, {offer} what the customer offers.")]
+        [Tooltip("The first offer, right after the line about the curio.")]
+        [SerializeField, TextArea] private string offerLine;
+        [Tooltip("The answer to a price that is too much, with the next offer.")]
+        [SerializeField, TextArea] private string tooMuchLine;
+        [Tooltip("Said when the curio is sold. Both words stand for the price that is paid.")]
+        [SerializeField, TextArea] private string soldLine;
+        [Tooltip("The last words of a customer who has lost patience.")]
+        [SerializeField, TextArea] private string outOfPatienceLine;
+
         public string DisplayName => displayName;
         public string FirstName => displayName.Split(' ')[0];
         public string Peculiarities => peculiarities;
         public HagglingStyle HagglingStyle => hagglingStyle;
         public IReadOnlyList<string> DreamHints => dreamHints;
         public IReadOnlyList<CustomerRequest> Requests => requests;
+
+        public string OfferLine(int offer) => Fill(LineOr(offerLine, "I offer {offer} coins."), offer, offer);
+
+        public string TooMuchLine(int price, int offer) =>
+            Fill(LineOr(tooMuchLine, "{price} coins is too much. I offer {offer}."), price, offer);
+
+        public string SoldLine(int price) => Fill(LineOr(soldLine, "{price} coins it is. Goodbye."), price, price);
+
+        public string OutOfPatienceLine(int price, int offer) =>
+            Fill(LineOr(outOfPatienceLine, "{price} coins? I have had enough. Goodbye."), price, offer);
+
+        /// <summary>A new customer can haggle before they have lines of their own.</summary>
+        internal static string LineOr(string line, string fallback) => string.IsNullOrWhiteSpace(line) ? fallback : line;
+
+        private static string Fill(string line, int price, int offer) =>
+            line.Replace("{price}", price.ToString()).Replace("{offer}", offer.ToString());
 
         public override string FindProblem()
         {

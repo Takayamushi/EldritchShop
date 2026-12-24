@@ -15,6 +15,13 @@ namespace EldritchShop.Shop
         private const float NavigateThreshold = 0.5f;
         private const int NoOption = -1;
 
+        // An option that is adjusted keeps changing while the direction, or the mouse on an arrow, is held.
+        private const float SecondsBeforeRepeat = 0.4f;
+        private const float SecondsBetweenRepeats = 0.08f;
+
+        // How much of the adjustable option each of its two arrows takes.
+        private const float ArrowPart = 0.2f;
+
         // In pixels on a screen that is 1080 high. The left edge is counted from the middle of the screen.
         private const float Left = -624f;
         private const float Width = 1100f;
@@ -29,12 +36,19 @@ namespace EldritchShop.Shop
         private const float OptionWidth = 330f;
         private const float OptionHeight = 42f;
         private const float OptionSpacing = 16f;
+        private const float HintHeight = 32f;
+        private const float PatienceRight = 28f;
+        private const float PatienceLabelWidth = 118f;
+        private const float PointSize = 22f;
+        private const float PointSpacing = 9f;
 
         private static readonly Color BackColor = new Color(0.08f, 0.08f, 0.09f, 0.94f);
         private static readonly Color HighlightColor = new Color(1f, 0.8f, 0.4f);
         private static readonly Color NameColor = new Color(0.13f, 0.08f, 0.04f);
         private static readonly Color OptionColor = new Color(0.77f, 0.76f, 0.82f);
         private static readonly Color OptionBackColor = new Color(0.2f, 0.2f, 0.22f);
+        private static readonly Color HintColor = new Color(0.62f, 0.6f, 0.65f);
+        private static readonly Color LostPointColor = new Color(0.42f, 0.4f, 0.33f);
         private static readonly Color SelectedBackColor = new Color(0.29f, 0.23f, 0.11f);
 
         private readonly List<string> lines = new List<string>();
@@ -45,12 +59,18 @@ namespace EldritchShop.Shop
         private InputAction click;
         private Vector2 lastPointer;
         private bool isNavigating;
+        private float nextAdjustment;
+        private float nextPointerAdjustment;
+        private int adjustable = NoOption;
         private int shownFrame;
         private int line;
         private GUIStyle style;
 
         /// <summary>The number of the option, counted from 0.</summary>
         public event Action<int> Chosen;
+
+        /// <summary>The adjustable option goes one step up (1) or down (-1).</summary>
+        public event Action<int> Adjusted;
 
         public bool IsOpen => enabled;
         public string Speaker { get; private set; } = string.Empty;
@@ -64,6 +84,11 @@ namespace EldritchShop.Shop
         public IReadOnlyList<string> Options => options;
 
         public int Selected { get; private set; }
+
+        /// <summary>The points of patience that show beside the name. None show while <see cref="MostPatience"/> is 0.</summary>
+        public int Patience { get; private set; }
+
+        public int MostPatience { get; private set; }
 
         private void Awake()
         {
@@ -87,7 +112,9 @@ namespace EldritchShop.Shop
 
         /// <param name="newLines">At least one.</param>
         /// <param name="selected">The option that is selected at first.</param>
-        public void Open(string speaker, IEnumerable<string> newLines, IEnumerable<string> newOptions, int selected = 0)
+        /// <param name="newAdjustable">The number of an option that holds a value to adjust, or -1 for none.</param>
+        public void Open(string speaker, IEnumerable<string> newLines, IEnumerable<string> newOptions, int selected = 0,
+            int newAdjustable = NoOption)
         {
             Speaker = speaker;
             lines.Clear();
@@ -96,6 +123,10 @@ namespace EldritchShop.Shop
             options.AddRange(newOptions);
             line = 0;
             Selected = selected;
+            adjustable = newAdjustable;
+            nextAdjustment = float.PositiveInfinity;
+            nextPointerAdjustment = float.PositiveInfinity;
+            MostPatience = 0;
             enabled = true;
         }
 
@@ -107,6 +138,19 @@ namespace EldritchShop.Shop
             if (!IsAtLastLine)
                 line++;
         }
+
+        /// <summary>Shows how much patience the customer has left, until the box is opened anew.</summary>
+        public void ShowPatience(int left, int most)
+        {
+            Patience = left;
+            MostPatience = most;
+        }
+
+        /// <summary>Changes the text of an option, such as the value of the adjustable one.</summary>
+        public void Rename(int option, string text) => options[option] = text;
+
+        /// <param name="step">1 for up, -1 for down.</param>
+        public void Adjust(int step) => Adjusted?.Invoke(step);
 
         public void Choose(int option) => Chosen?.Invoke(option);
 
@@ -123,11 +167,7 @@ namespace EldritchShop.Shop
 
         private void PickOption()
         {
-            float horizontal = navigate.ReadValue<Vector2>().x;
-            bool wasNavigating = isNavigating;
-            isNavigating = Mathf.Abs(horizontal) > NavigateThreshold;
-            if (isNavigating && !wasNavigating)
-                Selected = Mathf.Clamp(Selected + (horizontal > 0f ? 1 : -1), 0, options.Count - 1);
+            NavigateOptions(navigate.ReadValue<Vector2>());
 
             // A pointer that rests on an option leaves the selection to the other devices.
             Vector2 pointer = point.ReadValue<Vector2>();
@@ -136,10 +176,63 @@ namespace EldritchShop.Shop
                 Selected = pointedAt;
             lastPointer = pointer;
 
+            int arrow = pointedAt != NoOption && pointedAt == adjustable ? ArrowAt(pointer) : 0;
             if (submit.WasPressedThisFrame())
                 Choose(Selected);
-            else if (click.WasPressedThisFrame() && pointedAt != NoOption)
+            else if (click.WasPressedThisFrame() && pointedAt != NoOption && arrow == 0)
                 Choose(pointedAt);
+            else
+                AdjustWithPointer(arrow);
+        }
+
+        /// <summary>
+        /// Left and right adjust the adjustable option while it is selected. Otherwise they go to the next option,
+        /// which up and down always do.
+        /// </summary>
+        private void NavigateOptions(Vector2 direction)
+        {
+            bool wasNavigating = isNavigating;
+            isNavigating = direction.magnitude > NavigateThreshold;
+            if (!isNavigating)
+                return;
+
+            bool isHorizontal = Mathf.Abs(direction.x) >= Mathf.Abs(direction.y);
+            int step = isHorizontal ? direction.x > 0f ? 1 : -1 : direction.y > 0f ? -1 : 1;
+            bool isAdjusting = isHorizontal && Selected == adjustable;
+            if (!wasNavigating)
+            {
+                nextAdjustment = isAdjusting ? Time.unscaledTime + SecondsBeforeRepeat : float.PositiveInfinity;
+                if (isAdjusting)
+                    Adjust(step);
+                else
+                    Selected = Mathf.Clamp(Selected + step, 0, options.Count - 1);
+            }
+            else if (isAdjusting && Time.unscaledTime >= nextAdjustment)
+            {
+                nextAdjustment = Time.unscaledTime + SecondsBetweenRepeats;
+                Adjust(step);
+            }
+        }
+
+        /// <param name="arrow">The arrow under the pointer: 1 for up, -1 for down, 0 for none.</param>
+        private void AdjustWithPointer(int arrow)
+        {
+            if (click.WasPressedThisFrame())
+                nextPointerAdjustment = arrow == 0 ? float.PositiveInfinity : Time.unscaledTime + SecondsBeforeRepeat;
+            else if (arrow != 0 && click.IsPressed() && Time.unscaledTime >= nextPointerAdjustment)
+                nextPointerAdjustment = Time.unscaledTime + SecondsBetweenRepeats;
+            else
+                return;
+
+            if (arrow != 0)
+                Adjust(arrow);
+        }
+
+        private int ArrowAt(Vector2 pointer)
+        {
+            Rect option = OptionOnScreen(adjustable);
+            float part = (pointer.x - option.xMin) / option.width;
+            return part < ArrowPart ? -1 : part > 1f - ArrowPart ? 1 : 0;
         }
 
         private int OptionAt(Vector2 pointer)
@@ -178,7 +271,19 @@ namespace EldritchShop.Shop
             Write(nameTag, Speaker, 28f * unit, TextAnchor.MiddleCenter, NameColor);
             style.fontStyle = FontStyle.Normal;
 
-            WriteText(OnScreen(Padding, TextTop, Width - 2f * Padding, TextHeight), $"\u201c{Text}\u201d", unit);
+            DrawPatience(unit);
+
+            bool hasHint = IsAtLastLine && adjustable != NoOption;
+            float textHeight = hasHint ? TextHeight - HintHeight : TextHeight;
+            WriteText(OnScreen(Padding, TextTop, Width - 2f * Padding, textHeight), $"\u201c{Text}\u201d", unit);
+            if (hasHint)
+            {
+                string hint = Selected == adjustable
+                    ? "Left and right: change the price.   Up and down: other choices."
+                    : string.Empty;
+                Write(OnScreen(Padding, TextTop + textHeight, Width - 2f * Padding, HintHeight), hint, 22f * unit,
+                    TextAnchor.MiddleLeft, HintColor);
+            }
 
             if (!IsAtLastLine)
             {
@@ -194,7 +299,29 @@ namespace EldritchShop.Shop
                 DrawRounded(area, isSelected ? SelectedBackColor : OptionBackColor, 8f * unit);
                 if (isSelected)
                     DrawRounded(area, HighlightColor, 8f * unit, 2f * unit);
-                Write(area, options[i], 28f * unit, TextAnchor.MiddleCenter, isSelected ? HighlightColor : OptionColor);
+                string label = i == adjustable ? $"<  {options[i]}  >" : options[i];
+                Write(area, label, 28f * unit, TextAnchor.MiddleCenter, isSelected ? HighlightColor : OptionColor);
+            }
+        }
+
+        private void DrawPatience(float unit)
+        {
+            if (MostPatience == 0)
+                return;
+
+            float width = PatienceLabelWidth + MostPatience * (PointSize + PointSpacing) + 30f;
+            float left = Width - PatienceRight - width;
+            Rect tag = OnScreen(left, -NameHeight / 2f, width, NameHeight);
+            DrawRounded(tag, BackColor, 9f * unit);
+            DrawRounded(tag, HighlightColor, 9f * unit, 3f * unit);
+            Write(OnScreen(left + 18f, -NameHeight / 2f, PatienceLabelWidth, NameHeight), "Patience", 26f * unit,
+                TextAnchor.MiddleLeft, Color.white);
+            for (int i = 0; i < MostPatience; i++)
+            {
+                Rect dot = OnScreen(left + 18f + PatienceLabelWidth + i * (PointSize + PointSpacing), -PointSize / 2f,
+                    PointSize, PointSize);
+                bool isLeft = i < Patience;
+                DrawRounded(dot, isLeft ? HighlightColor : LostPointColor, PointSize / 2f * unit, isLeft ? 0f : 3f * unit);
             }
         }
 

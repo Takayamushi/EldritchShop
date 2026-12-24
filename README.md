@@ -18,6 +18,8 @@ By day, the player looks out over the counter of the shop, which leads on to the
 
 Choosing a curio in the shop opens a closer look at it. Before the shop opens, an unidentified curio can be identified there for a fee. The *Game* object in the Main scene holds the fee and the coins of a new game.
 
+During a visit, choosing a curio on a shelf offers it to the customer. If it fits the request, the customer names a price, and the player can take it or ask for more until the customer runs out of patience. `Assets/Data/Settings/Haggling.asset` holds the values.
+
 A dungeon is a text map in `Assets/Data/Dungeons`, one character for each tile. `DungeonLayout.cs` lists what each character means.
 
 ## In the editor
@@ -40,7 +42,7 @@ Unity.exe -batchmode -projectPath . -runTests -testPlatform EditMode -testCatego
 | An enemy | Enemies, Dungeon, Menu |
 | The shop view or the time of day | Shop, Curios, Customers |
 | Identifying, pricing or shelves | Curios |
-| A customer or a conversation | Customers |
+| A customer, a conversation or haggling | Customers |
 | Phases of the day and night | GameFlow, Shop, Menu |
 | The main menu or a tester | Menu |
 | The Game Data window | GameData |

@@ -7,7 +7,7 @@ namespace EldritchShop.Shop
 {
     /// <summary>
     /// A closer look at one curio: its text, and what can be done with it before the shop opens,
-    /// which is to identify it, or to set its price and put it up for sale.
+    /// which is to identify it, or to set its price and put it up for sale. During a visit, it can be offered.
     /// </summary>
     public sealed class CurioPanel : MonoBehaviour
     {
@@ -19,8 +19,12 @@ namespace EldritchShop.Shop
         private Inventory storage;
         private Identification identification;
         private bool isPreparing;
+        private string customerName;
 
         public event Action Closed;
+
+        /// <summary>Raised in place of <see cref="Closed"/> when the player offers the curio to the customer.</summary>
+        public event Action<CurioItem> Offered;
 
         public bool IsOpen => menu.enabled;
 
@@ -44,13 +48,15 @@ namespace EldritchShop.Shop
         }
 
         /// <param name="isPreparationPhase">Curios can only be identified, priced and moved before the shop opens.</param>
+        /// <param name="newCustomerName">The customer whom a curio for sale can be offered to. Null for nobody.</param>
         public void Open(CurioItem newCurio, Inventory newStorage, Identification newIdentification,
-            bool isPreparationPhase)
+            bool isPreparationPhase, string newCustomerName = null)
         {
             curio = newCurio;
             storage = newStorage;
             identification = newIdentification;
             isPreparing = isPreparationPhase;
+            customerName = newCustomerName;
             // The price comes first, but what to do with the curio is selected.
             Show(OffersPrice ? 1 : 0);
         }
@@ -75,6 +81,10 @@ namespace EldritchShop.Shop
             else if (isPreparing && identification.CanIdentify(curio))
             {
                 options.Add((IdentifyOption(), Identify));
+            }
+            else if (customerName != null && storage.IsShelved(curio))
+            {
+                options.Add(($"Offer it to {customerName}", Offer));
             }
 
             options.Add((storage.IsShelved(curio) ? "Leave it on the shelf" : "Leave it on the counter", Close));
@@ -136,6 +146,12 @@ namespace EldritchShop.Shop
         {
             storage.TakeOffShelf(curio);
             Close();
+        }
+
+        private void Offer()
+        {
+            menu.enabled = false;
+            Offered?.Invoke(curio);
         }
 
         private void Close()
