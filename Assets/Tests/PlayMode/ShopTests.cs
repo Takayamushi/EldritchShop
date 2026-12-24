@@ -1122,8 +1122,8 @@ namespace EldritchShop.Tests
             Assert.That(flow.Wallet.Coins, Is.EqualTo(coins + offer));
             Assert.That(flow.Sales.CuriosSold, Is.EqualTo(1));
             Assert.That(flow.Sales.CoinsEarned, Is.EqualTo(offer));
-            Assert.That(flow.Storage.Curios, Does.Not.Contain(curio));
-            Assert.That(shop.Spots.Select(spot => spot.Curio), Does.Not.Contain(curio));
+            Assert.That(flow.Storage.Curios, Has.No.Member(curio));
+            Assert.That(shop.Spots.Select(spot => spot.Curio), Has.No.Member(curio));
             Assert.That(conversation.Text, Is.EqualTo(flow.CurrentCustomer.SoldLine(offer)));
             Assert.That(conversation.Options, Is.EqualTo(new[] { "Goodbye" }));
 
