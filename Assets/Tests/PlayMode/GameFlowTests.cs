@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using EldritchShop.Dungeon;
 using EldritchShop.Game;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
@@ -51,6 +52,22 @@ namespace EldritchShop.Tests
 
             yield return Advance();
             AssertIn(GamePhase.Exploration, "Dungeon", 2);
+        }
+
+        [UnityTest]
+        public IEnumerator DyingEndsTheNight()
+        {
+            var walker = new DungeonWalker();
+            yield return walker.SpeedUp();
+            yield return walker.WalkTo(walker.FindTile(DungeonTile.Hazard));
+            AssertIn(GamePhase.Exploration, "Dungeon", 1);
+
+            yield return walker.WaitForBeats(9);
+            AssertIn(GamePhase.RewardOverview, "Dungeon", 1);
+            Assert.That(walker.Player.enabled, Is.False, "The player can still move.");
+
+            yield return Advance();
+            AssertIn(GamePhase.Preparation, "Shop", 1);
         }
 
         private IEnumerator Advance()

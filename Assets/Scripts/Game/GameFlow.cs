@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using EldritchShop.Dungeon;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -16,19 +17,20 @@ namespace EldritchShop.Game
         [SerializeField, Min(0)] private int customersPerDay = 2;
 
         private string loadedScene;
+        private DungeonRun run;
 
         public DayNightCycle Cycle { get; } = new DayNightCycle();
 
         /// <summary>True from the change of phase until its scene is ready.</summary>
         public bool IsLoading { get; private set; }
 
-        private void Awake() => Cycle.PhaseChanged += ShowSceneFor;
+        private void Awake() => Cycle.PhaseChanged += EnterPhase;
 
         private void Start() => ShowSceneFor(Cycle.Phase);
 
         /// <summary>
         /// Takes the usual next step. A stand-in for what will end each phase,
-        /// such as leaving the dungeon or a customer coming in.
+        /// such as a customer coming in.
         /// </summary>
         public void Advance()
         {
@@ -63,6 +65,13 @@ namespace EldritchShop.Game
             }
         }
 
+        private void EnterPhase(GamePhase phase)
+        {
+            if (phase == GamePhase.RewardOverview)
+                run.Stop();
+            ShowSceneFor(phase);
+        }
+
         private void ShowSceneFor(GamePhase phase)
         {
             string scene = Cycle.IsNight ? dungeonScene : shopScene;
@@ -81,6 +90,13 @@ namespace EldritchShop.Game
 
             yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Additive);
             SceneManager.SetActiveScene(SceneManager.GetSceneByName(scene));
+
+            if (scene == dungeonScene)
+            {
+                run = FindFirstObjectByType<DungeonRun>();
+                run.Ended += Cycle.EndExploration;
+            }
+
             IsLoading = false;
         }
     }
