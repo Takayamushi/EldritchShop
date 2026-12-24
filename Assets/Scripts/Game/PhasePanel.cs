@@ -12,7 +12,6 @@ namespace EldritchShop.Game
         [SerializeField] private CustomerData[] customers;
 
         private readonly GUIContent content = new GUIContent();
-        private GUIStyle style;
 
         private void Awake() => useGUILayout = false;
 
@@ -46,7 +45,7 @@ namespace EldritchShop.Game
                 case GamePhase.RewardOverview:
                     return "reward overview";
                 case GamePhase.Preparation:
-                    return "preparing the shop";
+                    return $"preparing the shop\nCurios in storage: {flow.Storage.Curios.Count}";
                 case GamePhase.OpenShop:
                     return "the shop is open, time is running";
                 case GamePhase.CustomerInteraction:
@@ -65,18 +64,6 @@ namespace EldritchShop.Game
             return $"{customer.DisplayName}: \"{customer.Requests[0].Description}\"";
         }
 
-        private void OnGUI()
-        {
-            if (style == null)
-            {
-                style = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, wordWrap = false };
-                style.normal.textColor = Color.white;
-                style.padding = new RectOffset(12, 12, 10, 10);
-            }
-
-            // 24 pixels at 1080p.
-            style.fontSize = Mathf.Max(12, Screen.height / 45);
-            GUI.Box(new Rect(new Vector2(16f, 16f), style.CalcSize(content)), content, style);
-        }
+        private void OnGUI() => PlaceholderPanel.Draw(content, Vector2.zero);
     }
 }

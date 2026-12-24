@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using EldritchShop.Dungeon;
+using EldritchShop.Shop;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -16,10 +18,16 @@ namespace EldritchShop.Game
         [SerializeField] private string shopScene = "Shop";
         [SerializeField, Min(0)] private int customersPerDay = 2;
 
+        private readonly List<CurioItem> lastFinds = new List<CurioItem>();
         private string loadedScene;
         private DungeonRun run;
 
         public DayNightCycle Cycle { get; } = new DayNightCycle();
+
+        public Inventory Storage { get; } = new Inventory();
+
+        /// <summary>What the player brought back from the latest night.</summary>
+        public IReadOnlyList<CurioItem> LastFinds => lastFinds;
 
         /// <summary>True from the change of phase until its scene is ready.</summary>
         public bool IsLoading { get; private set; }
@@ -68,8 +76,23 @@ namespace EldritchShop.Game
         private void EnterPhase(GamePhase phase)
         {
             if (phase == GamePhase.RewardOverview)
+            {
                 run.Stop();
+                StoreFinds();
+            }
+
             ShowSceneFor(phase);
+        }
+
+        private void StoreFinds()
+        {
+            lastFinds.Clear();
+            foreach (CurioData curio in run.FoundCurios)
+            {
+                var item = new CurioItem(curio);
+                lastFinds.Add(item);
+                Storage.Add(item);
+            }
         }
 
         private void ShowSceneFor(GamePhase phase)

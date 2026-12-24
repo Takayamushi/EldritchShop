@@ -83,6 +83,18 @@ namespace EldritchShop.Tests
             Assert.That(endings, Is.EqualTo(1));
         }
 
+        [UnityTest]
+        public IEnumerator AllThreeCuriosCanBePickedUpOnce()
+        {
+            var run = Object.FindFirstObjectByType<DungeonRun>();
+            foreach (Vector2Int spot in walker.Layout.CurioSpots)
+                yield return walker.WalkTo(spot);
+
+            Assert.That(run.FoundCurios.Count, Is.EqualTo(3));
+            Assert.That(run.FoundCurios, Is.Unique);
+            Assert.That(map.TakeCurio(walker.Player.Cell), Is.Null, "The curio is still there.");
+        }
+
         private void AssertOnlyVisible(Vector2Int room)
         {
             foreach (Transform child in map.transform)

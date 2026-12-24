@@ -63,6 +63,16 @@ namespace EldritchShop.Tests
             Assert.That(request.IsFulfilledBy(null), Is.False);
         }
 
+        [Test]
+        public void ACurioHidesItsNameUntilItIsIdentified()
+        {
+            var item = new CurioItem(Load<CurioData>("Curios/CrackedAsson"));
+            Assert.That(item.DisplayName, Is.EqualTo("Unidentified curio"));
+
+            item.Identify();
+            Assert.That(item.DisplayName, Is.EqualTo("Cracked Asson"));
+        }
+
         private static T Load<T>(string path) where T : ScriptableObject =>
             AssetDatabase.LoadAssetAtPath<T>($"Assets/Data/{path}.asset");
 

@@ -19,7 +19,6 @@ namespace EldritchShop.Dungeon
         [SerializeField] private PlayerMovement movement;
 
         private readonly GUIContent content = new GUIContent();
-        private GUIStyle style;
         private string lastAttempt = "none yet";
         private int onBeatCount;
         private int offBeatCount;
@@ -122,16 +121,7 @@ namespace EldritchShop.Dungeon
             if (string.IsNullOrEmpty(content.text))
                 return;
 
-            if (style == null)
-            {
-                style = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, wordWrap = false };
-                style.normal.textColor = Color.white;
-                style.padding = new RectOffset(12, 12, 10, 10);
-            }
-
-            // 24 pixels at 1080p.
-            style.fontSize = Mathf.Max(12, Screen.height / 45);
-            GUI.Box(new Rect(new Vector2(16f, 16f), style.CalcSize(content)), content, style);
+            PlaceholderPanel.Draw(content, Vector2.zero);
         }
     }
 }

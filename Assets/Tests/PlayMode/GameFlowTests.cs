@@ -70,6 +70,25 @@ namespace EldritchShop.Tests
             AssertIn(GamePhase.Preparation, "Shop", 1);
         }
 
+        [UnityTest]
+        public IEnumerator CuriosFoundBeforeDyingAreInStorageTheNextMorning()
+        {
+            var walker = new DungeonWalker();
+            yield return walker.SpeedUp();
+            yield return walker.WalkTo(walker.Layout.CurioSpots[2]);
+            yield return walker.WalkTo(walker.FindTile(DungeonTile.Hazard));
+            yield return walker.WaitForBeats(9);
+
+            AssertIn(GamePhase.RewardOverview, "Dungeon", 1);
+            Assert.That(flow.LastFinds.Count, Is.EqualTo(1));
+
+            yield return Advance();
+            AssertIn(GamePhase.Preparation, "Shop", 1);
+            Assert.That(flow.Storage.Curios, Is.EqualTo(flow.LastFinds));
+            Assert.That(flow.Storage.Curios[0].IsIdentified, Is.False);
+            Assert.That(flow.Storage.Curios[0].Data.DisplayName, Is.EqualTo("Hearth Keeper's Spoon"));
+        }
+
         private IEnumerator Advance()
         {
             flow.Advance();
