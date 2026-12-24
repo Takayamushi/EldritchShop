@@ -31,6 +31,11 @@ namespace EldritchShop.Tests
         private FallingAsleep fallingAsleep;
         private CurioPanel panel;
         private PlaceholderMenu panelMenu;
+        private DaySummary summary;
+        private PlaceholderMenu summaryMenu;
+        private ShopClock clock;
+        private StreetView street;
+        private DayBar bar;
         private float timeScale;
         private InputSettings.BackgroundBehavior backgroundBehavior;
         private InputSettings.EditorInputBehaviorInPlayMode editorInputBehavior;
@@ -93,7 +98,7 @@ namespace EldritchShop.Tests
             Assert.That(CurioSpots().Any(spot => spot.Area.Overlaps(opening)), Is.False,
                 "A curio stands where customers do.");
 
-            ChooseUntilClosed();
+            CloseTheShop();
             yield return null;
             Assert.That(camera.transform.position, Is.EqualTo(position));
             yield return GoToBedroom();
@@ -104,37 +109,195 @@ namespace EldritchShop.Tests
         public IEnumerator TheUsualChoicesLeadThroughTheDay()
         {
             EnterShop();
-            var phases = new[]
-            {
-                GamePhase.Preparation, GamePhase.OpenShop,
-                GamePhase.CustomerInteraction, GamePhase.OpenShop,
-                GamePhase.CustomerInteraction, GamePhase.OpenShop,
-                GamePhase.Closed
-            };
+            AssertTheShopShows(GamePhase.Preparation);
 
-            for (int i = 0; i < phases.Length; i++)
-            {
-                if (i > 0)
-                {
-                    selection.Choose();
-                    yield return null;
-                }
+            selection.Choose();
+            yield return null;
+            AssertTheShopShows(GamePhase.OpenShop);
 
-                GamePhase phase = phases[i];
-                Assert.That(flow.Cycle.Phase, Is.EqualTo(phase));
-                Assert.That(shop.IsOpen,
-                    Is.EqualTo(phase != GamePhase.Preparation && phase != GamePhase.Closed), $"In {phase}.");
-                Assert.That(shop.HasCustomer, Is.EqualTo(phase == GamePhase.CustomerInteraction), $"In {phase}.");
-                if (phase != GamePhase.Closed)
-                    Assert.That(selection.Current, Is.SameAs(shop.Counter));
+            for (int customer = 1; customer <= CustomersADay; customer++)
+            {
+                // Customers come by themselves, so choosing the counter while waiting does nothing.
+                selection.Choose();
+                yield return null;
+                AssertTheShopShows(GamePhase.OpenShop);
+                Assert.That(day.Text, Is.EqualTo("Waiting for customers"));
+
+                flow.Advance();
+                yield return WaitForTheCustomer();
+                AssertTheShopShows(GamePhase.CustomerInteraction);
+                Assert.That(flow.Cycle.CustomersToday, Is.EqualTo(customer));
+
+                selection.Choose();
+                yield return null;
+                AssertTheShopShows(GamePhase.OpenShop);
             }
+
+            flow.Advance();
+            yield return null;
+            AssertTheShopShows(GamePhase.Closed);
+        }
+
+        [UnityTest]
+        public IEnumerator TheDayRunsByItselfAndTheCustomersComeInTurn()
+        {
+            EnterShop();
+            CustomerData[] customers = flow.Day.CustomersOfDay();
+            selection.Choose();
+            Time.timeScale = 20f;
+
+            for (int i = 0; i < customers.Length; i++)
+            {
+                yield return WaitUntil(() => flow.Cycle.Phase == GamePhase.CustomerInteraction, "Nobody came.");
+                Assert.That(flow.Hours.Now, Is.EqualTo(Arrival(i)));
+                Assert.That(flow.CurrentCustomer, Is.SameAs(customers[i]));
+                Assert.That(flow.Cycle.CustomersToday, Is.EqualTo(i + 1));
+                yield return WaitForTheCustomer();
+                Time.timeScale = 20f;
+
+                // Long enough for the next one to come, if this one did not hold up the day.
+                yield return new WaitForSeconds(DaySeconds);
+                Assert.That(flow.Cycle.CustomersToday, Is.EqualTo(i + 1));
+                selection.Choose();
+                Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.OpenShop));
+            }
+
+            yield return WaitUntil(() => flow.Cycle.Phase == GamePhase.Closed, "The shop did not close.");
+            Assert.That(flow.Hours.Now, Is.EqualTo(flow.Hours.Closing));
+            Assert.That(flow.Cycle.CustomersToday, Is.EqualTo(customers.Length));
+            Assert.That(shop.IsOpen, Is.False);
+            yield return WaitUntil(() => summary.IsOpen, "The day was not summed up.");
+        }
+
+        [UnityTest]
+        public IEnumerator TimeStandsStillDuringAVisit()
+        {
+            EnterShop();
+            selection.Choose();
+            yield return null;
+            Assert.That(clock.IsStopped, Is.False);
+
+            flow.Advance();
+            float arrival = Arrival(0);
+            Time.timeScale = 20f;
+            // Longer than the rest of the day takes.
+            yield return new WaitForSeconds(2f * DaySeconds);
+
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.CustomerInteraction));
+            Assert.That(flow.Hours.Now, Is.EqualTo(arrival));
+            Assert.That(clock.IsStopped, Is.True);
+
+            selection.Choose();
+            yield return WaitUntil(() => flow.Hours.Now > arrival, "Time did not go on.");
+            Assert.That(clock.IsStopped, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator TimeStandsStillWhileACurioPanelIsOpen()
+        {
+            EnterShop();
+            selection.Choose();
+            LookAt(flow.Storage.Shelved[0]);
+            float hour = flow.Hours.Now;
+
+            Time.timeScale = 20f;
+            // Long enough for the first customer's hour to come.
+            yield return new WaitForSeconds(DaySeconds);
+
+            Assert.That(panel.IsOpen, Is.True);
+            Assert.That(flow.Hours.Now, Is.EqualTo(hour));
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.OpenShop));
+            // The clock only dims for a visit.
+            Assert.That(clock.IsStopped, Is.False);
+
+            panelMenu.Choose(0);
+            yield return WaitUntil(() => flow.Hours.Now > hour, "Time did not go on.");
+        }
+
+        [UnityTest]
+        public IEnumerator ACustomerStillWalkingUpCannotBeSentAway()
+        {
+            EnterShop();
+            selection.Choose();
+            flow.Advance();
+            Assert.That(shop.IsCustomerAtCounter, Is.False);
+            string customer = flow.CurrentCustomer.FirstName;
+            Assert.That(day.Text, Is.EqualTo($"{customer} is coming"));
+
+            selection.Choose();
+            yield return null;
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.CustomerInteraction));
+            Assert.That(shop.HasCustomer, Is.True);
+
+            yield return WaitForTheCustomer();
+            Assert.That(day.Text, Is.EqualTo($"See {customer} out"));
+            selection.Choose();
+
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.OpenShop));
+            Assert.That(shop.HasCustomer, Is.False);
+            Assert.That(day.Text, Is.EqualTo("Waiting for customers"));
+        }
+
+        [UnityTest]
+        public IEnumerator TheClockAndTheSkyFollowTheTimeOfDay()
+        {
+            EnterShop();
+            yield return null;
+            AssertTheClockShows(flow.Hours.Opening);
+            Color morning = street.SkyColor;
+
+            // Opens the shop, and skips to the first customer.
+            flow.Advance();
+            flow.Advance();
+            yield return null;
+            AssertTheClockShows(Arrival(0));
+            Color noon = street.SkyColor;
+            Assert.That(noon, Is.Not.EqualTo(morning));
+
+            // Sees them out, and skips to the second customer. The clock goes round after twelve.
+            flow.Advance();
+            flow.Advance();
+            yield return null;
+            AssertTheClockShows(Arrival(1));
+
+            flow.Advance();
+            flow.Advance();
+            yield return null;
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.Closed));
+            AssertTheClockShows(flow.Hours.Closing);
+            Assert.That(street.SkyColor.b, Is.LessThan(noon.b), "The evening sky is still blue.");
+        }
+
+        [UnityTest]
+        public IEnumerator TheDaySummaryShowsTheDayAndLeadsToTheBedroom()
+        {
+            EnterShop();
+            // Nothing can be sold in the game yet.
+            flow.Sales.Add(20);
+            flow.Sales.Add(45);
+            CloseTheShop();
+            Assert.That(summary.IsOpen, Is.False, "There is no time to see the shutter come down.");
+
+            Time.timeScale = 10f;
+            yield return WaitUntil(() => summary.IsOpen, "The day was not summed up.");
+            Assert.That(summary.Text, Is.EqualTo($"Customers: {CustomersADay}\nCurios sold: 2\nCoins earned: 65"));
+            Assert.That(summaryMenu.Options, Is.EqualTo(new[] { "Go to the bedroom" }));
+            Assert.That(selection.enabled, Is.False);
+            Assert.That(bedroom.gameObject.activeInHierarchy, Is.False);
+
+            summaryMenu.Choose(0);
+            Assert.That(summary.IsOpen, Is.False);
+            yield return WaitUntil(() => selection.enabled, "The bedroom did not show.");
+
+            Assert.That(bedroom.gameObject.activeInHierarchy, Is.True);
+            Assert.That(shop.gameObject.activeInHierarchy, Is.False);
         }
 
         [UnityTest]
         public IEnumerator ClosingLeadsToTheBedroom()
         {
             EnterShop();
-            ChooseUntilClosed();
+            CloseTheShop();
             Assert.That(selection.enabled, Is.False);
             yield return null;
             Assert.That(selection.enabled, Is.False);
@@ -154,7 +317,7 @@ namespace EldritchShop.Tests
         public IEnumerator ChoosingTheBedStartsTheNight()
         {
             EnterShop();
-            ChooseUntilClosed();
+            CloseTheShop();
             yield return GoToBedroom();
 
             selection.Choose();
@@ -202,7 +365,7 @@ namespace EldritchShop.Tests
             Assert.That(panel.Text, Does.Contain(curio.Data.OriginHint));
             Assert.That(selection.enabled, Is.False);
             Assert.That(panelMenu.Options,
-                Is.EqualTo(new[] { "Price: 20 coins", "Leave it on the shelf", "Take it off the shelf" }));
+                Is.EqualTo(new[] { $"Price: {curio.Price} coins", "Leave it on the shelf", "Take it off the shelf" }));
 
             panelMenu.Choose(1);
 
@@ -399,9 +562,13 @@ namespace EldritchShop.Tests
             Assert.That(selection.Current, Is.SameAs(rightCurio));
             yield return Send(mouse, MouseAt(nothing));
 
+            flow.Advance();
+            yield return WaitForTheCustomer();
             yield return Send(mouse, MouseAt(shop.Counter.Area.center));
             yield return Send(mouse, MouseAt(shop.Counter.Area.center).WithButton(MouseButton.Left));
-            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.CustomerInteraction));
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.OpenShop));
+            Assert.That(flow.Cycle.CustomersToday, Is.EqualTo(1));
+            Assert.That(shop.HasCustomer, Is.False);
             yield return Send(mouse, MouseAt(shop.Counter.Area.center));
         }
 
@@ -460,22 +627,26 @@ namespace EldritchShop.Tests
             LookAt(find);
             Assert.That(panel.Text, Does.Contain($"{find.Data.BasePrice} coins"));
             Assert.That(panelMenu.Options,
-                Is.EqualTo(new[] { "Price: 60 coins", "Put it up for sale", "Leave it on the counter" }));
+                Is.EqualTo(new[] { $"Price: {find.Price} coins", "Put it up for sale", "Leave it on the counter" }));
             Assert.That(panelMenu.Selected, Is.EqualTo(PutUpForSale));
 
+            var expected = new CurioItem(find.Data);
+            expected.RaisePrice();
+            expected.RaisePrice();
+            expected.LowerPrice();
             panelMenu.Adjust(1);
             panelMenu.Adjust(1);
             panelMenu.Adjust(-1);
-            Assert.That(panelMenu.Options[0], Is.EqualTo("Price: 65 coins"));
+            Assert.That(panelMenu.Options[0], Is.EqualTo($"Price: {expected.Price} coins"));
             Assert.That(panelMenu.Selected, Is.EqualTo(PutUpForSale), "Pricing changed the selected option.");
             panelMenu.Choose(PutUpForSale);
 
             Assert.That(panel.IsOpen, Is.False);
             Assert.That(flow.Storage.Shelved, Does.Contain(find));
-            Assert.That(find.Price, Is.EqualTo(65));
+            Assert.That(find.Price, Is.EqualTo(expected.Price));
             Assert.That(selection.Current.Curio, Is.SameAs(find));
             Assert.That(selection.Current.Area.yMin, Is.GreaterThan(shop.Counter.Area.yMin), "It is still on the counter.");
-            Assert.That(day.Text, Is.EqualTo("Cracked Asson\nFor sale for 65 coins"));
+            Assert.That(day.Text, Is.EqualTo($"{find.Data.DisplayName}\nFor sale for {expected.Price} coins"));
             yield return null;
         }
 
@@ -506,19 +677,21 @@ namespace EldritchShop.Tests
         public IEnumerator WithEveryShelfTakenNothingMoreGoesUpForSale()
         {
             EnterShop();
-            CurioItem[] finds = BringHome("CrackedAsson", "CrackedAsson", "CrackedAsson", "CrackedAsson", "CrackedAsson");
+            int free = Inventory.ShelfCount - flow.Storage.Shelved.Count;
+            CurioItem[] finds = BringHome(Enumerable.Repeat("CrackedAsson", free + 1).ToArray());
             foreach (CurioItem find in finds)
                 find.Identify();
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < free; i++)
             {
                 LookAt(finds[i]);
                 panelMenu.Choose(PutUpForSale);
             }
 
-            LookAt(finds[4]);
+            LookAt(finds[free]);
 
             Assert.That(flow.Storage.Shelved.Count, Is.EqualTo(Inventory.ShelfCount));
-            Assert.That(panelMenu.Options, Is.EqualTo(new[] { "Price: 60 coins", "Leave it on the counter" }));
+            Assert.That(panelMenu.Options,
+                Is.EqualTo(new[] { $"Price: {finds[free].Price} coins", "Leave it on the counter" }));
             Assert.That(panel.Text, Does.Contain("Every shelf is taken"));
             AssertNothingOverlaps(CurioSpots());
             yield return null;
@@ -551,29 +724,34 @@ namespace EldritchShop.Tests
             (Gamepad gamepad, Mouse mouse) = AddAGamepadAndAMouse();
             yield return WaitFrames(2);
             CurioItem curio = flow.Storage.Shelved[0];
+            var money = AssetDatabase.LoadAssetAtPath<MoneyData>("Assets/Data/Settings/Money.asset");
+            var expected = new CurioItem(curio.Data, money.PriceStep, money.HighestPrice);
+            int start = curio.Price;
             LookAt(curio);
             yield return WaitFrames(2);
 
             // Left and right only count while the price is selected.
             yield return Send(gamepad, new GamepadState(GamepadButton.DpadRight));
             yield return Send(gamepad, new GamepadState());
-            Assert.That(curio.Price, Is.EqualTo(20));
+            Assert.That(curio.Price, Is.EqualTo(start));
 
             yield return Send(gamepad, new GamepadState(GamepadButton.DpadUp));
             yield return Send(gamepad, new GamepadState());
             Assert.That(panelMenu.Selected, Is.Zero);
             yield return Send(gamepad, new GamepadState(GamepadButton.DpadRight));
             yield return Send(gamepad, new GamepadState());
-            Assert.That(curio.Price, Is.EqualTo(25));
+            expected.RaisePrice();
+            Assert.That(curio.Price, Is.EqualTo(expected.Price));
             yield return Send(gamepad, new GamepadState(GamepadButton.DpadLeft));
             yield return Send(gamepad, new GamepadState());
-            Assert.That(curio.Price, Is.EqualTo(20));
+            expected.LowerPrice();
+            Assert.That(curio.Price, Is.EqualTo(expected.Price));
 
             // Holding the direction keeps going.
             yield return Send(gamepad, new GamepadState(GamepadButton.DpadRight));
             yield return new WaitForSecondsRealtime(1f);
             yield return Send(gamepad, new GamepadState());
-            Assert.That(curio.Price, Is.GreaterThan(30));
+            Assert.That(curio.Price, Is.GreaterThan(start + 2 * money.PriceStep));
 
             // Choosing the price itself neither changes it nor closes the panel.
             int price = curio.Price;
@@ -596,10 +774,68 @@ namespace EldritchShop.Tests
             var left = new Vector2(0.4f * Screen.width, right.y);
             yield return Send(mouse, new MouseState { position = right }.WithButton(MouseButton.Left));
             yield return Send(mouse, new MouseState { position = right });
-            Assert.That(curio.Price, Is.EqualTo(price + 5));
+            Assert.That(curio.Price, Is.EqualTo(price + money.PriceStep));
             yield return Send(mouse, new MouseState { position = left }.WithButton(MouseButton.Left));
             yield return Send(mouse, new MouseState { position = left });
             Assert.That(curio.Price, Is.EqualTo(price));
+        }
+
+        [UnityTest]
+        public IEnumerator TheDayBarShowsTheTimeLeftInTheOpenShop()
+        {
+            EnterShop();
+            yield return null;
+            Assert.That(bar.enabled, Is.False, "The bar shows before the shop opens.");
+
+            selection.Choose();
+            yield return null;
+            Assert.That(bar.enabled, Is.True);
+            Assert.That(bar.IsStopped, Is.False);
+            // Rounded up to the next half hour, such as "8 h until closing".
+            int minutes = Mathf.CeilToInt((flow.Hours.Closing - flow.Hours.Opening) * 2f) * 30;
+            string left = minutes < 60 ? $"{minutes} min"
+                : minutes % 60 == 0 ? $"{minutes / 60} h"
+                : $"{minutes / 60} h {minutes % 60} min";
+            Assert.That(bar.RemainingText, Is.EqualTo($"{left} until closing"));
+            int opening = Mathf.RoundToInt(flow.Hours.Opening * 60f);
+            Assert.That(bar.TimeText, Is.EqualTo($"{opening / 60}:{opening % 60:00}"));
+        }
+
+        [UnityTest]
+        public IEnumerator TheDayBarStandsStillDuringAVisit()
+        {
+            EnterShop();
+            selection.Choose();
+            flow.Advance();
+            yield return null;
+            Assert.That(bar.enabled, Is.True);
+            Assert.That(bar.IsStopped, Is.True);
+            Assert.That(bar.TimeText, Is.EqualTo("Time stands still"));
+            string remaining = bar.RemainingText;
+
+            Time.timeScale = 20f;
+            yield return new WaitForSeconds(DaySeconds);
+
+            Assert.That(bar.RemainingText, Is.EqualTo(remaining));
+        }
+
+        [UnityTest]
+        public IEnumerator TheDayBarIsHiddenBehindACurioPanelAndOnceTheShopIsClosed()
+        {
+            EnterShop();
+            selection.Choose();
+            LookAt(flow.Storage.Shelved[0]);
+            yield return null;
+            Assert.That(bar.enabled, Is.False, "The bar shows over the curio panel.");
+
+            panelMenu.Choose(0);
+            yield return null;
+            Assert.That(bar.enabled, Is.True);
+
+            while (flow.Cycle.Phase != GamePhase.Closed)
+                flow.Advance();
+            yield return null;
+            Assert.That(bar.enabled, Is.False, "The bar shows after closing.");
         }
 
         /// <summary>Finds the objects of the shop, where a new game starts.</summary>
@@ -613,6 +849,11 @@ namespace EldritchShop.Tests
             bedroom = Object.FindFirstObjectByType<BedroomView>(FindObjectsInactive.Include);
             panel = Object.FindFirstObjectByType<CurioPanel>();
             panelMenu = panel.GetComponent<PlaceholderMenu>();
+            summary = Object.FindFirstObjectByType<DaySummary>();
+            summaryMenu = summary.GetComponent<PlaceholderMenu>();
+            clock = Object.FindFirstObjectByType<ShopClock>();
+            street = Object.FindFirstObjectByType<StreetView>();
+            bar = Object.FindFirstObjectByType<DayBar>(FindObjectsInactive.Include);
         }
 
         /// <summary>Adds unidentified curios to the storage, and lays them out as after a night.</summary>
@@ -650,18 +891,32 @@ namespace EldritchShop.Tests
             return (gamepad, mouse);
         }
 
-        /// <summary>Waits, after closing, until the player can select the bed.</summary>
+        /// <summary>Goes on, after closing, past the summary until the player can select the bed.</summary>
         private IEnumerator GoToBedroom()
         {
             Time.timeScale = 10f;
+            yield return WaitUntil(() => summary.IsOpen, "The day was not summed up.");
+            summaryMenu.Choose(0);
+            yield return WaitUntil(() => selection.enabled, "The bedroom did not show.");
+            Time.timeScale = timeScale;
+        }
+
+        /// <summary>Waits until the coming customer stands at the counter. Time stands still meanwhile.</summary>
+        private IEnumerator WaitForTheCustomer()
+        {
+            Time.timeScale = 10f;
+            yield return WaitUntil(() => shop.IsCustomerAtCounter, "The customer did not reach the counter.");
+            Time.timeScale = timeScale;
+        }
+
+        private static IEnumerator WaitUntil(System.Func<bool> condition, string failure)
+        {
             float deadline = Time.realtimeSinceStartup + 30f;
-            while (!selection.enabled)
+            while (!condition())
             {
-                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), "The bedroom did not show.");
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), failure);
                 yield return null;
             }
-
-            Time.timeScale = timeScale;
         }
 
         private IEnumerator WaitForScene()
@@ -675,12 +930,40 @@ namespace EldritchShop.Tests
             while (flow.IsLoading);
         }
 
-        private void ChooseUntilClosed()
+        private void CloseTheShop()
         {
-            // A day has six choices before the shop is closed.
-            for (int i = 0; i < 6; i++)
-                selection.Choose();
+            // Opening, two steps for each customer, and closing.
+            for (int i = 0; i < 2 + 2 * CustomersADay; i++)
+                flow.Advance();
             Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.Closed));
+        }
+
+        private int CustomersADay => flow.Day.CustomersOfDay().Length;
+
+        /// <summary>How long a whole day of waiting takes.</summary>
+        private float DaySeconds => (flow.Hours.Closing - flow.Hours.Opening) * flow.Day.SecondsPerHour;
+
+        /// <param name="number">Counts the customers of a day, from 0.</param>
+        private float Arrival(int number)
+        {
+            ShopHours hours = flow.Day.CreateHours();
+            hours.Skip(number);
+            return hours.Now;
+        }
+
+        /// <summary>The clock goes round after twelve.</summary>
+        private void AssertTheClockShows(float hour) =>
+            Assert.That(Mathf.DeltaAngle(clock.ShownHour * 30f, hour * 30f), Is.EqualTo(0f).Within(0.3f),
+                $"The clock shows {clock.ShownHour} instead of {hour}.");
+
+        private void AssertTheShopShows(GamePhase phase)
+        {
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(phase));
+            Assert.That(shop.IsOpen, Is.EqualTo(phase != GamePhase.Preparation && phase != GamePhase.Closed),
+                $"In {phase}.");
+            Assert.That(shop.HasCustomer, Is.EqualTo(phase == GamePhase.CustomerInteraction), $"In {phase}.");
+            if (phase != GamePhase.Closed)
+                Assert.That(selection.Current, Is.SameAs(shop.Counter));
         }
 
         private ShopSpot[] CurioSpots() => shop.Spots.Where(spot => spot.Kind == ShopSpotKind.Curio).ToArray();

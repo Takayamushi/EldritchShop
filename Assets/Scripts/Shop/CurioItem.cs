@@ -7,11 +7,15 @@ namespace EldritchShop.Shop
     {
         public const int HighestPrice = 995;
 
-        private const int PriceStep = 5;
+        private readonly int priceStep;
+        private readonly int highestPrice;
 
-        public CurioItem(CurioData data)
+        /// <param name="priceStep">How many coins the price goes up or down at a time.</param>
+        public CurioItem(CurioData data, int priceStep = 5, int highestPrice = HighestPrice)
         {
             Data = data;
+            this.priceStep = priceStep;
+            this.highestPrice = highestPrice;
             Price = data.BasePrice;
         }
 
@@ -24,9 +28,9 @@ namespace EldritchShop.Shop
 
         public void Identify() => IsIdentified = true;
 
-        /// <summary>Goes to the next multiple of five coins, so that prices stay round.</summary>
-        public void RaisePrice() => Price = Math.Min(HighestPrice, (Price / PriceStep + 1) * PriceStep);
+        /// <summary>Goes to the next multiple of the price step, so that prices stay round.</summary>
+        public void RaisePrice() => Price = Math.Min(highestPrice, (Price / priceStep + 1) * priceStep);
 
-        public void LowerPrice() => Price = Math.Max(PriceStep, (Price - 1) / PriceStep * PriceStep);
+        public void LowerPrice() => Price = Math.Max(priceStep, (Price - 1) / priceStep * priceStep);
     }
 }

@@ -74,13 +74,33 @@ namespace EldritchShop.Tests
         }
 
         [Test]
+        public void TheFindsOfTheFirstNightCanSatisfyBothCustomers()
+        {
+            CustomerRequest solange = Load<CustomerData>("Customers/SolangePierre").Requests[0];
+            CustomerRequest dmitri = Load<CustomerData>("Customers/DmitriOrlov").Requests[0];
+            CurioData[] finds =
+            {
+                Load<CurioData>("Curios/HearthKeepersSpoon"), Load<CurioData>("Curios/LeshysMossCharm"),
+                Load<CurioData>("Curios/CrackedAsson")
+            };
+
+            CurioData[] forSolange = finds.Where(solange.IsFulfilledBy).ToArray();
+            Assert.That(forSolange, Is.Not.Empty);
+            foreach (CurioData taken in forSolange)
+            {
+                Assert.That(finds.Any(curio => curio != taken && dmitri.IsFulfilledBy(curio)), Is.True,
+                    $"Nothing is left for Dmitri after Solange takes {taken.name}.");
+            }
+        }
+
+        [Test]
         public void ACurioHidesItsNameUntilItIsIdentified()
         {
             var item = new CurioItem(Load<CurioData>("Curios/CrackedAsson"));
             Assert.That(item.DisplayName, Is.EqualTo("Unidentified curio"));
 
             item.Identify();
-            Assert.That(item.DisplayName, Is.EqualTo("Cracked Asson"));
+            Assert.That(item.DisplayName, Is.EqualTo(item.Data.DisplayName));
         }
 
         [Test]

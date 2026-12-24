@@ -8,8 +8,6 @@ namespace EldritchShop.Game
     public sealed class PhasePanel : MonoBehaviour
     {
         [SerializeField] private GameFlow flow;
-        [Tooltip("Shown in this order, one for each customer interaction of the day.")]
-        [SerializeField] private CustomerData[] customers;
 
         private readonly GUIContent content = new GUIContent();
 
@@ -75,10 +73,7 @@ namespace EldritchShop.Game
 
         private string CurrentCustomer()
         {
-            if (customers.Length == 0)
-                return string.Empty;
-
-            CustomerData customer = customers[(flow.Cycle.CustomersToday - 1) % customers.Length];
+            CustomerData customer = flow.CurrentCustomer;
             return $"{customer.DisplayName}: \"{customer.Requests[0].Description}\"";
         }
 

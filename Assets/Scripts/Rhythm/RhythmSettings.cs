@@ -3,7 +3,7 @@ using UnityEngine;
 namespace EldritchShop.Rhythm
 {
     [CreateAssetMenu(menuName = "Eldritch Shop/Rhythm Settings", fileName = "RhythmSettings")]
-    public sealed class RhythmSettings : ScriptableObject
+    public sealed class RhythmSettings : GameData
     {
         [Tooltip("How far from a beat an input still counts, as a fraction of the time between beats.")]
         [SerializeField, Range(0.05f, 0.45f)] private float windowFraction = 0.2f;

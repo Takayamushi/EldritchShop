@@ -39,7 +39,7 @@ namespace EldritchShop.Dungeon
 
         [SerializeField] private BeatClock clock;
         [SerializeField] private DungeonMap map;
-        [SerializeField, Min(0.01f)] private float slideSeconds = 0.1f;
+        [SerializeField] private PlayerData data;
 
         private (InputAction action, Action<InputAction.CallbackContext> handler)[] inputs;
         private int lastUsedBeat = -1;
@@ -106,7 +106,7 @@ namespace EldritchShop.Dungeon
             if (slideProgress >= 1f)
                 return;
 
-            float duration = Mathf.Min(slideSeconds, LongestSlideInBeats * (float)clock.Map.SecondsPerBeat);
+            float duration = Mathf.Min(data.StepSeconds, LongestSlideInBeats * (float)clock.Map.SecondsPerBeat);
             slideProgress = Mathf.Min(1f, slideProgress + Time.deltaTime / duration);
             transform.position = Vector3.Lerp(slideFrom, slideTo, Mathf.SmoothStep(0f, 1f, slideProgress));
         }

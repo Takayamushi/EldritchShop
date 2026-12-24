@@ -8,9 +8,7 @@ namespace EldritchShop.Dungeon
         [SerializeField] private DungeonMap map;
         [SerializeField] private PlayerMovement player;
         [SerializeField] private Transform view;
-        [Tooltip("From the center of the room to the center of the view. Leaves space for the beat bar.")]
-        [SerializeField] private Vector2 offset = new Vector2(0f, -0.6f);
-        [SerializeField, Min(0.01f)] private float slideSeconds = 0.25f;
+        [SerializeField] private LookAndSoundData look;
 
         private Vector2Int previousRoom;
         private Vector3 slideFrom;
@@ -35,7 +33,7 @@ namespace EldritchShop.Dungeon
             if (slideProgress >= 1f)
                 return;
 
-            slideProgress = Mathf.Min(1f, slideProgress + Time.deltaTime / slideSeconds);
+            slideProgress = Mathf.Min(1f, slideProgress + Time.deltaTime / look.CameraSlideSeconds);
             view.position = Vector3.Lerp(slideFrom, PositionFor(Room), Mathf.SmoothStep(0f, 1f, slideProgress));
             if (slideProgress >= 1f)
                 map.SetRoomVisible(previousRoom, false);
@@ -56,7 +54,7 @@ namespace EldritchShop.Dungeon
 
         private Vector3 PositionFor(Vector2Int room)
         {
-            Vector3 position = map.RoomCenter(room) + (Vector3)offset;
+            Vector3 position = map.RoomCenter(room) + (Vector3)look.CameraOffset;
             position.z = view.position.z;
             return position;
         }

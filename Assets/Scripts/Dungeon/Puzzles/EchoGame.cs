@@ -20,18 +20,19 @@ namespace EldritchShop.Dungeon
     /// </summary>
     public sealed class EchoGame
     {
-        /// <summary>Beats between entering, or the end of a round, and the next pattern.</summary>
-        private const int PauseBeats = 2;
-
-        private const int PatienceBeats = 8;
-
         private readonly List<Vector2Int[]> rounds = new List<Vector2Int[]>();
+        private readonly int pauseBeats;
+        private readonly int patienceBeats;
         private int firstBeat;
         private int lastActiveBeat;
 
         /// <param name="patterns">Written as U, D, L and R.</param>
-        public EchoGame(IEnumerable<string> patterns)
+        /// <param name="pauseBeats">Beats between entering, or the end of a round, and the next pattern.</param>
+        /// <param name="patienceBeats">Beats without an answer before the pattern is shown again.</param>
+        public EchoGame(IEnumerable<string> patterns, int pauseBeats = 2, int patienceBeats = 8)
         {
+            this.pauseBeats = pauseBeats;
+            this.patienceBeats = patienceBeats;
             foreach (string pattern in patterns)
             {
                 if (string.IsNullOrEmpty(pattern))
@@ -58,7 +59,7 @@ namespace EldritchShop.Dungeon
         public void Begin(int beat)
         {
             Round = 0;
-            ShowFrom(beat + PauseBeats);
+            ShowFrom(beat + pauseBeats);
         }
 
         /// <summary>How many directions of the pattern have been shown by a beat.</summary>
@@ -74,7 +75,7 @@ namespace EldritchShop.Dungeon
 
             if (direction != Expected)
             {
-                ShowFrom(beat + PauseBeats);
+                ShowFrom(beat + pauseBeats);
                 return EchoResult.Wrong;
             }
 
@@ -85,14 +86,14 @@ namespace EldritchShop.Dungeon
 
             Round++;
             if (!IsComplete)
-                ShowFrom(beat + PauseBeats);
+                ShowFrom(beat + pauseBeats);
             return EchoResult.RoundPassed;
         }
 
         /// <summary>A beat was reached. Shows the pattern again when the player has waited for long.</summary>
         public void Tick(int beat)
         {
-            if (IsPlayersTurn(beat) && beat > lastActiveBeat + PatienceBeats)
+            if (IsPlayersTurn(beat) && beat > lastActiveBeat + patienceBeats)
                 ShowFrom(beat);
         }
 

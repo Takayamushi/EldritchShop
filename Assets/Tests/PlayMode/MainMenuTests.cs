@@ -5,6 +5,7 @@ using EldritchShop.Dungeon;
 using EldritchShop.Game;
 using EldritchShop.Menu;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -49,7 +50,8 @@ namespace EldritchShop.Tests
         {
             menu.Choose(RoomTester);
             string[] options = menu.Options.ToArray();
-            Assert.That(options.Length, Is.EqualTo(6), "Three puzzles, two enemies and the way back.");
+            var rooms = AssetDatabase.LoadAssetAtPath<PuzzleRoomList>("Assets/Data/PuzzleRooms/PuzzleRooms.asset");
+            Assert.That(options.Length, Is.EqualTo(rooms.Rooms.Count + 1), "Every room of the list, and the way back.");
 
             for (int i = 0; i < options.Length - 1; i++)
             {
@@ -125,7 +127,8 @@ namespace EldritchShop.Tests
 
             Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.Preparation));
             Assert.That(flow.Cycle.DayNumber, Is.EqualTo(2));
-            Assert.That(flow.LastFinds.Count, Is.EqualTo(3));
+            var dayTest = AssetDatabase.LoadAssetAtPath<DayTestData>("Assets/Data/Settings/DayTest.asset");
+            Assert.That(flow.LastFinds.Select(curio => curio.Data), Is.EqualTo(dayTest.Finds));
             Assert.That(flow.LastFinds.All(curio => !curio.IsIdentified), Is.True);
             Assert.That(flow.Storage.Unshelved, Is.EqualTo(flow.LastFinds));
 

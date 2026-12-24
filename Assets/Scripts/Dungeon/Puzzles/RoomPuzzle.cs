@@ -13,17 +13,17 @@ namespace EldritchShop.Dungeon
         [SerializeField] private DungeonMap map;
         [SerializeField] private PlayerMovement movement;
         [SerializeField] private BeatClock clock;
-        [Tooltip("The position of the room on the grid of rooms.")]
-        [SerializeField] private Vector2Int room;
-        [SerializeField, Range(0f, 1f)] private float volume = 0.4f;
+        [SerializeField] private LookAndSoundData look;
 
         private AudioSource source;
         private AudioClip solvedSound;
         private bool hasBegun;
         private int lastBeat;
 
-        public Vector2Int Room => room;
+        public Vector2Int Room => PuzzleData.Room;
         public bool IsSolved { get; private set; }
+
+        protected abstract RoomPuzzleData PuzzleData { get; }
 
         protected DungeonMap Map => map;
         protected PlayerMovement Player => movement;
@@ -42,7 +42,7 @@ namespace EldritchShop.Dungeon
             });
         }
 
-        protected virtual void Start() => map.SetDoorsShut(room, true);
+        protected virtual void Start() => map.SetDoorsShut(Room, true);
 
         protected virtual void OnDestroy() => Destroy(solvedSound);
 
@@ -70,20 +70,20 @@ namespace EldritchShop.Dungeon
         {
         }
 
-        protected Vector2Int ToMapCell(Vector2Int cellInRoom) => room * map.Layout.RoomSize + cellInRoom;
+        protected Vector2Int ToMapCell(Vector2Int cellInRoom) => Room * map.Layout.RoomSize + cellInRoom;
 
-        protected void Play(AudioClip sound) => source.PlayOneShot(sound, volume);
+        protected void Play(AudioClip sound) => source.PlayOneShot(sound, look.PuzzleVolume);
 
         protected void Solve()
         {
             IsSolved = true;
-            map.SetDoorsShut(room, false);
+            map.SetDoorsShut(Room, false);
             Play(solvedSound);
         }
 
         private void HandleMove(MoveAttempt attempt)
         {
-            if (IsSolved || map.Layout.RoomOf(movement.Cell) != room)
+            if (IsSolved || map.Layout.RoomOf(movement.Cell) != Room)
                 return;
 
             if (!hasBegun)
@@ -91,14 +91,14 @@ namespace EldritchShop.Dungeon
 
             // The move that brought the player into the room is not a part of the puzzle.
             bool isEntering = attempt.Result == MoveResult.Moved
-                && map.Layout.RoomOf(movement.Cell - attempt.Direction) != room;
+                && map.Layout.RoomOf(movement.Cell - attempt.Direction) != Room;
             if (!isEntering)
                 OnMove(attempt);
         }
 
         private void HandleBeat(int beat)
         {
-            if (IsSolved || !movement.isActiveAndEnabled || map.Layout.RoomOf(movement.Cell) != room)
+            if (IsSolved || !movement.isActiveAndEnabled || map.Layout.RoomOf(movement.Cell) != Room)
                 return;
 
             // The player can also start in the room, without a move into it.

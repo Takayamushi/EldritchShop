@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73814205d4f14a85aedff1fad99cba24, type: 3}
+  m_Name: FirstDreamDungeon
+  m_EditorClassIdentifier: 
+  map: {fileID: 4900000, guid: 5de52a3ed1f7fb4642b02c706f06f68b, type: 3}
+  roomSize: {x: 11, y: 7}
+  curios:
+  - {fileID: 11400000, guid: da9a9527b579fde146154abec5e856af, type: 2}
+  - {fileID: 11400000, guid: cdbb2657ba87bf2c8226b1d7574db388, type: 2}
+  - {fileID: 11400000, guid: d2e989ecdcfde1c0902df2b046dac763, type: 2}
+  enemyRoutes:
+  - LLLLRRRR
+  - 

@@ -15,10 +15,7 @@ namespace EldritchShop.Dungeon
         private static readonly Color SolvedMarkColor = new Color(0.4f, 1f, 0.5f, 0.6f);
         private static readonly Color DoubleColor = new Color(0.6f, 0.75f, 1f, 0.6f);
 
-        [Tooltip("Counted from the bottom left of the room, like the marks.")]
-        [SerializeField] private Vector2Int doubleStart;
-        [SerializeField] private Vector2Int firstMark;
-        [SerializeField] private Vector2Int secondMark;
+        [SerializeField] private DreamDoubleData data;
 
         private SpriteRenderer firstMarkSprite;
         private SpriteRenderer secondMarkSprite;
@@ -26,12 +23,14 @@ namespace EldritchShop.Dungeon
 
         public Vector2Int DoubleCell { get; private set; }
 
+        protected override RoomPuzzleData PuzzleData => data;
+
         protected override void Start()
         {
             base.Start();
-            DoubleCell = ToMapCell(doubleStart);
-            firstMarkSprite = AddMark(firstMark);
-            secondMarkSprite = AddMark(secondMark);
+            DoubleCell = ToMapCell(data.DoubleStart);
+            firstMarkSprite = AddMark(data.FirstMark);
+            secondMarkSprite = AddMark(data.SecondMark);
             body = PlaceholderSprite.Create("Double", Map.RoomObject(Room), DoubleCell, new Vector2(0.7f, 0.7f),
                 DoubleColor, 9).transform;
         }
@@ -45,8 +44,8 @@ namespace EldritchShop.Dungeon
 
         public bool IsSolution(Vector2Int playerCell, Vector2Int doubleCell)
         {
-            Vector2Int first = ToMapCell(firstMark);
-            Vector2Int second = ToMapCell(secondMark);
+            Vector2Int first = ToMapCell(data.FirstMark);
+            Vector2Int second = ToMapCell(data.SecondMark);
             return playerCell == first && doubleCell == second || playerCell == second && doubleCell == first;
         }
 

@@ -17,15 +17,11 @@ namespace EldritchShop.Game
     {
         [SerializeField] private string dungeonScene = "Dungeon";
         [SerializeField] private string shopScene = "Shop";
-        [SerializeField, Min(0)] private int customersPerDay = 2;
-        [Tooltip("On the shelves when a new game starts, already identified.")]
-        [SerializeField] private CurioData[] startingCurios;
-        [Tooltip("Coins at the start of a new game. Enough to identify every curio of the first night.")]
-        [SerializeField, Min(0)] private int startingCoins = 15;
-        [Tooltip("Coins to identify one curio.")]
-        [SerializeField, Min(1)] private int identificationFee = 5;
+        [SerializeField] private ShopDayData day;
+        [SerializeField] private MoneyData money;
 
         private readonly List<CurioItem> lastFinds = new List<CurioItem>();
+        private CustomerData[] customersOfDay;
         private string loadedScene;
         private bool isDayTest;
         private DungeonRun run;
@@ -38,10 +34,19 @@ namespace EldritchShop.Game
 
         public Identification Identification { get; private set; }
 
+        public ShopDayData Day => day;
+
+        public ShopHours Hours { get; private set; }
+
+        public DaySales Sales { get; } = new DaySales();
+
         /// <summary>What the player brought back from the latest night.</summary>
         public IReadOnlyList<CurioItem> LastFinds => lastFinds;
 
-        public bool IsAnotherCustomerComing => Cycle.CustomersToday < customersPerDay;
+        public bool IsAnotherCustomerComing => Cycle.CustomersToday < customersOfDay.Length;
+
+        /// <summary>The customer who came in last. Only during the day, once someone has come.</summary>
+        public CustomerData CurrentCustomer => customersOfDay[Cycle.CustomersToday - 1];
 
         /// <summary>Raised in place of the night while only the day is tested.</summary>
         public event Action DayTestEnded;
@@ -51,12 +56,15 @@ namespace EldritchShop.Game
 
         private void Awake()
         {
+            customersOfDay = day.CustomersOfDay();
+            Hours = day.CreateHours();
+            Cycle.PhaseChanged += StartDayIn;
             Cycle.PhaseChanged += ShowSceneFor;
-            Wallet.Earn(startingCoins);
-            Identification = new Identification(Storage, Wallet, identificationFee);
-            foreach (CurioData curio in startingCurios)
+            Wallet.Earn(money.StartingCoins);
+            Identification = new Identification(Storage, Wallet, money.IdentificationFee);
+            foreach (CurioData curio in money.StartingCurios)
             {
-                var item = new CurioItem(curio);
+                CurioItem item = CreateItem(curio);
                 item.Identify();
                 Storage.Add(item);
                 Storage.PutOnShelf(item);
@@ -77,8 +85,17 @@ namespace EldritchShop.Game
         }
 
         /// <summary>
-        /// Takes the usual next step. A stand-in for what will end each phase,
-        /// such as a customer coming in.
+        /// Lets time pass in the open shop. At the right hours, customers come in and the shop closes.
+        /// </summary>
+        public void PassTime(float seconds)
+        {
+            if (Cycle.IsTimeRunning && Hours.Pass(seconds / day.SecondsPerHour, Cycle.CustomersToday))
+                Advance();
+        }
+
+        /// <summary>
+        /// Takes the usual next step. In the open shop, that skips the time until the next customer comes,
+        /// or until the shop closes.
         /// </summary>
         public void Advance()
         {
@@ -96,11 +113,12 @@ namespace EldritchShop.Game
                 case GamePhase.Preparation:
                     Cycle.OpenShop();
                     break;
-                case GamePhase.OpenShop when IsAnotherCustomerComing:
-                    Cycle.ReceiveCustomer();
-                    break;
                 case GamePhase.OpenShop:
-                    Cycle.CloseShop();
+                    Hours.Skip(Cycle.CustomersToday);
+                    if (IsAnotherCustomerComing)
+                        Cycle.ReceiveCustomer();
+                    else
+                        Cycle.CloseShop();
                     break;
                 case GamePhase.CustomerInteraction:
                     Cycle.SeeCustomerOut();
@@ -126,10 +144,20 @@ namespace EldritchShop.Game
             lastFinds.Clear();
             foreach (CurioData curio in finds)
             {
-                var item = new CurioItem(curio);
+                CurioItem item = CreateItem(curio);
                 lastFinds.Add(item);
                 Storage.Add(item);
             }
+        }
+
+        private CurioItem CreateItem(CurioData curio) => new CurioItem(curio, money.PriceStep, money.HighestPrice);
+
+        private void StartDayIn(GamePhase phase)
+        {
+            if (phase != GamePhase.Preparation)
+                return;
+            Hours.StartDay();
+            Sales.StartDay();
         }
 
         private void ShowSceneFor(GamePhase phase)

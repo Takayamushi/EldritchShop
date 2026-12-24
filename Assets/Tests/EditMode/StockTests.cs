@@ -51,6 +51,26 @@ namespace EldritchShop.Tests
         }
 
         [Test]
+        public void AnotherPriceStepAndHighestPriceCanBeSet()
+        {
+            CurioData data = Create(23).Data;
+            var raised = new CurioItem(data, 10, 100);
+            raised.RaisePrice();
+            Assert.That(raised.Price, Is.EqualTo(30));
+
+            var lowered = new CurioItem(data, 10, 100);
+            lowered.LowerPrice();
+            Assert.That(lowered.Price, Is.EqualTo(20));
+            lowered.LowerPrice();
+            lowered.LowerPrice();
+            Assert.That(lowered.Price, Is.EqualTo(10), "The lowest price is one step.");
+
+            for (int i = 0; i < 10; i++)
+                raised.RaisePrice();
+            Assert.That(raised.Price, Is.EqualTo(100));
+        }
+
+        [Test]
         public void TwoOfTheSameCurioHaveTheirOwnPrices()
         {
             CurioItem first = Create(40);

@@ -431,7 +431,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: badc62395ef8d0f160817d3c8cc7c367, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  volume: 0.5
+  look: {fileID: 11400000, guid: d8cff73e597a4b08abd7ae1fcff6ae28, type: 2}
 --- !u!1 &1100000
 GameObject:
   m_ObjectHideFlags: 0
@@ -479,15 +479,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 33251a6c0542c90b8572830a3ea34e49, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  map: {fileID: 4900000, guid: 5de52a3ed1f7fb4642b02c706f06f68b, type: 3}
-  roomSize: {x: 11, y: 7}
-  curios:
-  - {fileID: 11400000, guid: da9a9527b579fde146154abec5e856af, type: 2}
-  - {fileID: 11400000, guid: cdbb2657ba87bf2c8226b1d7574db388, type: 2}
-  - {fileID: 11400000, guid: d2e989ecdcfde1c0902df2b046dac763, type: 2}
-  enemyRoutes:
-  - LLLLRRRR
-  - 
+  dungeon: {fileID: 11400000, guid: 2670f6bf4b25467c8466316da9f9f122, type: 2}
+  enemyData: {fileID: 11400000, guid: 39f36d2d588c44a8bb9ab81cebffee9a, type: 2}
+  look: {fileID: 11400000, guid: d8cff73e597a4b08abd7ae1fcff6ae28, type: 2}
 --- !u!114 &1100003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -503,8 +497,7 @@ MonoBehaviour:
   map: {fileID: 1100002}
   player: {fileID: 1200002}
   view: {fileID: 519420032}
-  offset: {x: 0, y: -0.6}
-  slideSeconds: 0.25
+  look: {fileID: 11400000, guid: d8cff73e597a4b08abd7ae1fcff6ae28, type: 2}
 --- !u!114 &1100004
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -536,7 +529,7 @@ MonoBehaviour:
   map: {fileID: 1100002}
   movement: {fileID: 1200002}
   clock: {fileID: 1000002}
-  volume: 0.5
+  look: {fileID: 11400000, guid: d8cff73e597a4b08abd7ae1fcff6ae28, type: 2}
 --- !u!1 &1200000
 GameObject:
   m_ObjectHideFlags: 0
@@ -585,7 +578,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   clock: {fileID: 1000002}
   map: {fileID: 1100002}
-  slideSeconds: 0.1
+  data: {fileID: 11400000, guid: 778873eba0c8405cbc10328788734e38, type: 2}
 --- !u!114 &1200003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -599,7 +592,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   movement: {fileID: 1200002}
-  volume: 0.3
+  look: {fileID: 11400000, guid: d8cff73e597a4b08abd7ae1fcff6ae28, type: 2}
 --- !u!114 &1200004
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -615,8 +608,7 @@ MonoBehaviour:
   map: {fileID: 1100002}
   movement: {fileID: 1200002}
   clock: {fileID: 1000002}
-  max: 3
-  recoveryBeats: 1.5
+  data: {fileID: 11400000, guid: 778873eba0c8405cbc10328788734e38, type: 2}
 --- !u!1 &1300000
 GameObject:
   m_ObjectHideFlags: 0
@@ -799,10 +791,8 @@ MonoBehaviour:
   map: {fileID: 1100002}
   movement: {fileID: 1200002}
   clock: {fileID: 1000002}
-  room: {x: 1, y: 0}
-  volume: 0.4
-  start: {x: 2, y: 3}
-  directions: RRDRRUULU
+  look: {fileID: 11400000, guid: d8cff73e597a4b08abd7ae1fcff6ae28, type: 2}
+  data: {fileID: 11400000, guid: 2f66c8796fd549d88193671064874ead, type: 2}
 --- !u!1 &1800000
 GameObject:
   m_ObjectHideFlags: 0
@@ -850,13 +840,8 @@ MonoBehaviour:
   map: {fileID: 1100002}
   movement: {fileID: 1200002}
   clock: {fileID: 1000002}
-  room: {x: 0, y: 1}
-  volume: 0.4
-  display: {x: 5, y: 6}
-  patterns:
-  - LR
-  - URL
-  - DLUR
+  look: {fileID: 11400000, guid: d8cff73e597a4b08abd7ae1fcff6ae28, type: 2}
+  data: {fileID: 11400000, guid: 6ca1b290b9764e8a8aeba4101dea2111, type: 2}
 --- !u!1 &1900000
 GameObject:
   m_ObjectHideFlags: 0
@@ -904,8 +889,5 @@ MonoBehaviour:
   map: {fileID: 1100002}
   movement: {fileID: 1200002}
   clock: {fileID: 1000002}
-  room: {x: 2, y: 2}
-  volume: 0.4
-  doubleStart: {x: 5, y: 5}
-  firstMark: {x: 2, y: 5}
-  secondMark: {x: 8, y: 1}
+  look: {fileID: 11400000, guid: d8cff73e597a4b08abd7ae1fcff6ae28, type: 2}
+  data: {fileID: 11400000, guid: 2de90451963b4e7b9ef86265d454f3aa, type: 2}

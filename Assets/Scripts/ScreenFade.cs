@@ -6,7 +6,7 @@ namespace EldritchShop
     /// <summary>Darkens the whole screen between two places.</summary>
     public sealed class ScreenFade : MonoBehaviour
     {
-        [SerializeField, Min(0.01f)] private float seconds = 0.6f;
+        [SerializeField] private LookAndSoundData look;
 
         private float darkness;
 
@@ -17,7 +17,7 @@ namespace EldritchShop
         {
             while (!Mathf.Approximately(darkness, target))
             {
-                darkness = Mathf.MoveTowards(darkness, target, Time.deltaTime / seconds);
+                darkness = Mathf.MoveTowards(darkness, target, Time.deltaTime / look.ScreenFadeSeconds);
                 yield return null;
             }
         }

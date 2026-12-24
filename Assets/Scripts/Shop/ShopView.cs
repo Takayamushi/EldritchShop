@@ -38,11 +38,8 @@ namespace EldritchShop.Shop
 
         private static readonly Rect Opening = Rect.MinMaxRect(-4.45f, -3.1f, 4.45f, 3.4f);
         private static readonly Rect CurioSpace = new Rect(-6f, -4.6f, 4.2f, 1.2f);
+        private static readonly Vector2 ClockPosition = new Vector2(5.5f, -3.15f);
 
-        private static readonly Color SkyColor = new Color(0.62f, 0.76f, 0.82f);
-        private static readonly Color GroundColor = new Color(0.58f, 0.52f, 0.45f);
-        private static readonly Color RoofColor = new Color(0.45f, 0.32f, 0.3f);
-        private static readonly Color WindowColor = new Color(0.86f, 0.8f, 0.6f);
         private static readonly Color WallColor = new Color(0.34f, 0.2f, 0.12f);
         private static readonly Color CeilingColor = new Color(0.2f, 0.12f, 0.08f);
         private static readonly Color PostColor = new Color(0.45f, 0.28f, 0.17f);
@@ -68,6 +65,11 @@ namespace EldritchShop.Shop
         private readonly List<GameObject> curioSprites = new List<GameObject>();
         private Transform shutter;
         private CustomerFigure customer;
+        private StreetView street;
+        private ShopClock clock;
+
+        /// <summary>Raised when a customer has walked up to the counter.</summary>
+        public event Action CustomerArrived;
 
         /// <summary>Everything the player can select.</summary>
         public IReadOnlyList<ShopSpot> Spots => spots;
@@ -79,14 +81,21 @@ namespace EldritchShop.Shop
 
         public bool HasCustomer => customer.IsHere;
 
+        /// <summary>False while a customer is still walking up.</summary>
+        public bool IsCustomerAtCounter => customer.IsAtCounter;
+
         private void Awake()
         {
-            DrawStreet();
-            customer = new GameObject("Customer").AddComponent<CustomerFigure>();
-            customer.transform.SetParent(transform, false);
+            street = AddPart<StreetView>("Street");
+            street.Draw(StreetOrder);
+            customer = AddPart<CustomerFigure>("Customer");
             customer.Draw(CustomerOrder);
+            customer.Arrived += () => CustomerArrived?.Invoke();
             DrawShutter();
             DrawStall();
+            clock = AddPart<ShopClock>("Clock");
+            clock.transform.localPosition = ClockPosition;
+            clock.Draw(CounterOrder + 3);
 
             Counter = new ShopSpot(ShopSpotKind.Counter, Opening);
             ShowCurios(Array.Empty<CurioItem>(), Array.Empty<CurioItem>());
@@ -103,8 +112,18 @@ namespace EldritchShop.Shop
 
         public void SetOpen(bool isOpen) => IsOpen = isOpen;
 
-        /// <param name="number">Tells customers apart until they have their own art.</param>
-        public void BringCustomerIn(int number) => customer.ComeIn(number);
+        /// <summary>Shows the time of day on the street and on the clock.</summary>
+        /// <param name="hour">Such as 9.5 for half past nine.</param>
+        /// <param name="partOfDay">0 when the shop opens, 1 when it closes.</param>
+        public void ShowTime(float hour, float partOfDay, bool isStopped)
+        {
+            street.ShowTime(partOfDay);
+            clock.Show(hour, isStopped);
+        }
+
+        /// <param name="number">Tells customers apart until they have their own art: 0 for Solange, 1 for Dmitri.</param>
+        /// <param name="walkSeconds">How long the way to the counter takes, and the way back.</param>
+        public void BringCustomerIn(int number, float walkSeconds) => customer.ComeIn(number, walkSeconds);
 
         public void SeeCustomerOut() => customer.Leave();
 
@@ -153,36 +172,6 @@ namespace EldritchShop.Shop
         }
 
         private static Color ColorOf(CurioItem curio) => curio.IsIdentified ? CurioColor : UnidentifiedColor;
-
-        private void DrawStreet()
-        {
-            Draw("Sky", Rect.MinMaxRect(-4.6f, -3.4f, 4.6f, 3.6f), SkyColor, StreetOrder);
-            DrawHouse(-4.6f, 2.2f, 3.6f, new Color(0.53f, 0.55f, 0.6f));
-            DrawHouse(-2.2f, 1.7f, 2.7f, new Color(0.6f, 0.55f, 0.52f));
-            DrawHouse(1.1f, 1.5f, 3.1f, new Color(0.56f, 0.54f, 0.6f));
-            DrawHouse(2.8f, 1.9f, 2.4f, new Color(0.6f, 0.57f, 0.5f));
-            Draw("Ground", Rect.MinMaxRect(-4.6f, -3.4f, 4.6f, -1.2f), GroundColor, StreetOrder + 3);
-        }
-
-        private void DrawHouse(float left, float width, float height, Color color)
-        {
-            const float ground = -1.2f;
-            var top = new Vector2(left + width / 2f, ground + height + 0.7f);
-            Draw("House", new Rect(left, ground, width, height), color, StreetOrder + 1);
-            Draw("Roof", new[]
-            {
-                new Vector2(left - 0.12f, ground + height), top, top, new Vector2(left + width + 0.12f, ground + height)
-            }, RoofColor, StreetOrder + 1);
-
-            foreach (float x in new[] { 0.25f, 0.62f })
-            {
-                foreach (float y in new[] { 0.4f, 0.7f })
-                {
-                    Draw("Window", new Rect(left + width * x, ground + height * y, 0.28f, 0.4f), WindowColor,
-                        StreetOrder + 2);
-                }
-            }
-        }
 
         private void DrawShutter()
         {
@@ -260,6 +249,13 @@ namespace EldritchShop.Shop
         }
 
         private static Vector2 At(float x, float y, float depth) => VanishingPoint + depth * new Vector2(x, y);
+
+        private T AddPart<T>(string label) where T : Component
+        {
+            var part = new GameObject(label).AddComponent<T>();
+            part.transform.SetParent(transform, false);
+            return part;
+        }
 
         private SpriteRenderer Draw(string label, Rect area, Color color, int sortingOrder) =>
             Draw(label, Quad.Corners(area), color, sortingOrder);

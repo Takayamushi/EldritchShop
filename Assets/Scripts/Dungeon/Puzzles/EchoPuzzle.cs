@@ -10,7 +10,6 @@ namespace EldritchShop.Dungeon
     /// </summary>
     public sealed class EchoPuzzle : RoomPuzzle
     {
-        private const int MistakesBeforeHint = 2;
         private const float DarknessAlpha = 0.6f;
         private const float DarknessPerSecond = 2.5f;
         private const float TorchDistance = 3f;
@@ -29,10 +28,7 @@ namespace EldritchShop.Dungeon
         private static readonly GUIContent Hint =
             new GUIContent("Watch the signs. When the torches burn, move the same way.");
 
-        [Tooltip("The middle of the row of niches, counted from the bottom left of the room. Has to be a wall.")]
-        [SerializeField] private Vector2Int display;
-        [Tooltip("One for each round: U, D, L and R.")]
-        [SerializeField] private string[] patterns;
+        [SerializeField] private EchoData data;
 
         private readonly Dictionary<Vector2Int, AudioClip> tones = new Dictionary<Vector2Int, AudioClip>();
         private readonly List<GameObject> niches = new List<GameObject>();
@@ -53,10 +49,12 @@ namespace EldritchShop.Dungeon
 
         public bool IsPlayersTurn(int beat) => game.IsPlayersTurn(beat);
 
+        protected override RoomPuzzleData PuzzleData => data;
+
         protected override void Awake()
         {
             base.Awake();
-            game = new EchoGame(patterns);
+            game = new EchoGame(data.Patterns, data.PauseBeats, data.PatienceBeats);
             tones.Add(Vector2Int.up, PlaceholderSound.CreateEcho("Echo up", 880));
             tones.Add(Vector2Int.right, PlaceholderSound.CreateEcho("Echo right", 659.25));
             tones.Add(Vector2Int.left, PlaceholderSound.CreateEcho("Echo left", 523.25));
@@ -73,12 +71,12 @@ namespace EldritchShop.Dungeon
             Vector2 middle = ToMapCell(Vector2Int.zero) + new Vector2((size.x - 1) / 2f, (size.y - 1) / 2f);
             darkness = PlaceholderSprite.Create("Darkness", parent, middle, size, Color.clear, 7);
 
-            Vector2 wall = ToMapCell(display);
+            Vector2 wall = ToMapCell(data.Display);
             torches.Add(AddFlame("Torch", wall + TorchDistance * Vector2.left));
             torches.Add(AddFlame("Torch", wall + TorchDistance * Vector2.right));
 
             // On the wall across from the niches.
-            Vector2 candleWall = ToMapCell(new Vector2Int(display.x, 0));
+            Vector2 candleWall = ToMapCell(new Vector2Int(data.Display.x, 0));
             for (int i = 0; i < game.RoundCount; i++)
                 candles.Add(AddFlame("Candle", candleWall + new Vector2(i - (game.RoundCount - 1) / 2f, 0f)));
 
@@ -181,7 +179,7 @@ namespace EldritchShop.Dungeon
         private void OnGUI()
         {
             // The room speaks for itself, but nobody should stay stuck on it.
-            if (!IsSolved && mistakes >= MistakesBeforeHint)
+            if (!IsSolved && mistakes >= data.MistakesBeforeHint)
                 PlaceholderPanel.Draw(Hint, HintAnchor);
         }
 
@@ -214,7 +212,7 @@ namespace EldritchShop.Dungeon
             {
                 var niche = new GameObject("Niche");
                 niche.transform.SetParent(Map.RoomObject(Room), false);
-                niche.transform.localPosition = ToMapCell(display) + new Vector2(i - (count - 1) / 2f, 0f);
+                niche.transform.localPosition = ToMapCell(data.Display) + new Vector2(i - (count - 1) / 2f, 0f);
                 niches.Add(niche);
 
                 PlaceholderSprite.Create("Stone", niche.transform, Vector2.zero, new Vector2(0.94f, 0.94f), StoneColor, 9);

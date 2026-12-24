@@ -3,7 +3,7 @@ using UnityEngine;
 namespace EldritchShop.Shop
 {
     [CreateAssetMenu(menuName = "Eldritch Shop/Curio", fileName = "Curio")]
-    public sealed class CurioData : ScriptableObject
+    public sealed class CurioData : GameData
     {
         [SerializeField] private string displayName;
         [SerializeField, TextArea] private string description;
@@ -15,5 +15,8 @@ namespace EldritchShop.Shop
         public string Description => description;
         public string OriginHint => originHint;
         public int BasePrice => basePrice;
+
+        public override string FindProblem() =>
+            string.IsNullOrWhiteSpace(displayName) ? "The curio needs a name." : string.Empty;
     }
 }

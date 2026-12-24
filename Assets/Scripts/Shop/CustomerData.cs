@@ -32,7 +32,7 @@ namespace EldritchShop.Shop
     }
 
     [CreateAssetMenu(menuName = "Eldritch Shop/Customer", fileName = "Customer")]
-    public sealed class CustomerData : ScriptableObject
+    public sealed class CustomerData : GameData
     {
         [SerializeField] private string displayName;
         [Tooltip("Flavors how the customer speaks and behaves.")]
@@ -43,9 +43,17 @@ namespace EldritchShop.Shop
         [SerializeField] private CustomerRequest[] requests = Array.Empty<CustomerRequest>();
 
         public string DisplayName => displayName;
+        public string FirstName => displayName.Split(' ')[0];
         public string Peculiarities => peculiarities;
         public HagglingStyle HagglingStyle => hagglingStyle;
         public IReadOnlyList<string> DreamHints => dreamHints;
         public IReadOnlyList<CustomerRequest> Requests => requests;
+
+        public override string FindProblem()
+        {
+            if (string.IsNullOrWhiteSpace(displayName))
+                return "The customer needs a name.";
+            return requests.Length == 0 ? "A customer without a request cannot visit the shop." : string.Empty;
+        }
     }
 }

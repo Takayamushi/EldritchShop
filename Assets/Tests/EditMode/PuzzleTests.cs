@@ -108,6 +108,26 @@ namespace EldritchShop.Tests
             Assert.That(game.ShownCount(12), Is.EqualTo(1));
         }
 
+        [Test]
+        public void TheEchoCanPauseLongerAndHaveLessPatience()
+        {
+            var game = new EchoGame(new[] { "LR" }, 4, 3);
+            game.Begin(0);
+
+            Assert.That(game.ShownCount(3), Is.Zero);
+            Assert.That(game.ShownCount(4), Is.EqualTo(1));
+            Assert.That(game.IsPlayersTurn(6), Is.True);
+            game.Tick(8);
+            Assert.That(game.IsPlayersTurn(8), Is.True);
+            game.Tick(9);
+            Assert.That(game.IsPlayersTurn(9), Is.False);
+            Assert.That(game.ShownCount(9), Is.EqualTo(1));
+
+            Assert.That(game.Answer(Vector2Int.up, 11), Is.EqualTo(EchoResult.Wrong));
+            Assert.That(game.ShownCount(14), Is.Zero);
+            Assert.That(game.ShownCount(15), Is.EqualTo(1));
+        }
+
         [TestCase("")]
         [TestCase("L?R")]
         public void TheEchoRejectsABrokenPattern(string pattern)

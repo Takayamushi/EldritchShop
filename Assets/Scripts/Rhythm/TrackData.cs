@@ -3,7 +3,7 @@ using UnityEngine;
 namespace EldritchShop.Rhythm
 {
     [CreateAssetMenu(menuName = "Eldritch Shop/Track", fileName = "Track")]
-    public sealed class TrackData : ScriptableObject
+    public sealed class TrackData : GameData
     {
         [Tooltip("Leave empty to play a metronome click instead.")]
         [SerializeField] private AudioClip clip;

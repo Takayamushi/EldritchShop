@@ -24,7 +24,7 @@ namespace EldritchShop.Menu
 
     /// <summary>The rooms to pick from in the Puzzle Room Tester. Add each new puzzle room here.</summary>
     [CreateAssetMenu(menuName = "Eldritch Shop/Puzzle Room List")]
-    public sealed class PuzzleRoomList : ScriptableObject
+    public sealed class PuzzleRoomList : GameData
     {
         [SerializeField] private PuzzleRoomEntry[] rooms = Array.Empty<PuzzleRoomEntry>();
 

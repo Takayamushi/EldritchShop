@@ -74,8 +74,8 @@ namespace EldritchShop.Tests
         [Test]
         public void TheFirstDungeonHasItsContentsAndCanBeCrossedUnhurt()
         {
-            var map = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Data/Dungeons/FirstDream.txt");
-            DungeonLayout layout = DungeonLayout.Parse(map.text, new Vector2Int(11, 7));
+            var dungeon = AssetDatabase.LoadAssetAtPath<DungeonData>("Assets/Data/Dungeons/FirstDreamDungeon.asset");
+            DungeonLayout layout = dungeon.CreateLayout();
 
             Assert.That(layout.Rooms.Count, Is.EqualTo(7));
             Assert.That(layout.EnemyStarts.Count, Is.EqualTo(2));
