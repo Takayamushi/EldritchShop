@@ -13,10 +13,14 @@ MonoBehaviour:
   m_Name: Haggling
   m_EditorClassIdentifier: 
   firstOfferPercent: 75
+  easyFirstOfferPercent: 85
+  hardFirstOfferPercent: 65
   lowestLimitPercent: 100
   highestLimitPercent: 130
   raisePercent: 33
   patience: 4
+  easyPatience: 5
+  hardPatience: 3
   farTooMuchPercent: 150
   tooMuchCost: 1
   farTooMuchCost: 2

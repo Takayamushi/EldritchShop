@@ -25,6 +25,7 @@ namespace EldritchShop.Game
         private CustomerData[] customersOfDay;
         private string loadedScene;
         private bool isDayTest;
+        private GameSave pendingSave;
         private DungeonRun run;
 
         public DayNightCycle Cycle { get; } = new DayNightCycle();
@@ -72,18 +73,25 @@ namespace EldritchShop.Game
             Hours = day.CreateHours();
             Cycle.PhaseChanged += StartDayIn;
             Cycle.PhaseChanged += ShowSceneFor;
-            Wallet.Earn(money.StartingCoins);
+            Cycle.PhaseChanged += SaveMorning;
             Identification = new Identification(Storage, Wallet, money.IdentificationFee);
-            foreach (CurioData curio in money.StartingCurios)
-            {
-                CurioItem item = CreateItem(curio);
-                item.Identify();
-                Storage.Add(item);
-                Storage.PutOnShelf(item);
-            }
+            if (pendingSave != null)
+                Restore(pendingSave);
+            else
+                StartNewGame();
         }
 
-        private void Start() => ShowSceneFor(Cycle.Phase);
+        private void Start()
+        {
+            ShowSceneFor(Cycle.Phase);
+            SaveMorning(Cycle.Phase);
+        }
+
+        /// <summary>
+        /// Makes the next activation continue a saved game, instead of starting a new one.
+        /// Call this before the object is activated.
+        /// </summary>
+        public void ContinueFrom(GameSave save) => pendingSave = save;
 
         /// <summary>
         /// Goes on to the second morning, as if the player had brought curios back from the first night.
@@ -145,7 +153,8 @@ namespace EldritchShop.Game
                     Hours.Skip(Cycle.CustomersToday);
                     if (IsAnotherCustomerComing)
                     {
-                        Haggling = new Haggling(haggling, UnityEngine.Random.value);
+                        CustomerData next = customersOfDay[Cycle.CustomersToday];
+                        Haggling = new Haggling(haggling, next.HagglingStyle, UnityEngine.Random.value);
                         Cycle.ReceiveCustomer();
                     }
                     else
@@ -182,6 +191,46 @@ namespace EldritchShop.Game
                 lastFinds.Add(item);
                 Storage.Add(item);
             }
+        }
+
+        private void StartNewGame()
+        {
+            Wallet.Earn(money.StartingCoins);
+            foreach (CurioData curio in money.StartingCurios)
+            {
+                CurioItem item = CreateItem(curio);
+                item.Identify();
+                Storage.Add(item);
+                Storage.PutOnShelf(item);
+            }
+        }
+
+        /// <summary>Brings back the morning of a saved day, with the coins and the curios of the player.</summary>
+        private void Restore(GameSave save)
+        {
+            Cycle.ResumeMorning(save.day);
+            Wallet.Earn(save.coins);
+            foreach (SavedCurio saved in save.curios)
+            {
+                CurioItem item = CreateItem(money.FindCurio(saved.curio));
+                if (saved.identified)
+                    item.Identify();
+                item.SetPrice(saved.price);
+                Storage.Add(item);
+                if (saved.shelf >= 0)
+                    Storage.PlaceOnShelf(item, saved.shelf);
+            }
+
+            foreach (string name in save.collected)
+                Storage.MarkCollected(money.FindCurio(name));
+        }
+
+        /// <summary>Saves the morning of each day, so that the game can be continued from there.</summary>
+        private void SaveMorning(GamePhase phase)
+        {
+            if (phase != GamePhase.Preparation || isDayTest)
+                return;
+            SaveFile.Write(GameSave.Capture(Cycle.DayNumber, Wallet.Coins, Storage, money.AllCurios));
         }
 
         private CurioItem CreateItem(CurioData curio) => new CurioItem(curio, money.PriceStep, money.HighestPrice);

@@ -69,6 +69,8 @@ namespace EldritchShop.Shop
         [SerializeField, TextArea] private string offerLine;
         [Tooltip("The answer to a price that is too much, with the next offer.")]
         [SerializeField, TextArea] private string tooMuchLine;
+        [Tooltip("The answer to a fair price that a hard customer hesitates over at first. The offer stays the same.")]
+        [SerializeField, TextArea] private string hesitatedLine;
         [Tooltip("Said when the curio is sold. Both words stand for the price that is paid.")]
         [SerializeField, TextArea] private string soldLine;
         [Tooltip("The last words of a customer who has lost patience.")]
@@ -85,6 +87,9 @@ namespace EldritchShop.Shop
 
         public string TooMuchLine(int price, int offer) =>
             Fill(LineOr(tooMuchLine, "{price} coins is too much. I offer {offer}."), price, offer);
+
+        public string HesitatedLine(int price, int offer) =>
+            Fill(LineOr(hesitatedLine, "Hm. {price} does not sit right with me. Ask me again."), price, offer);
 
         public string SoldLine(int price) => Fill(LineOr(soldLine, "{price} coins it is. Goodbye."), price, price);
 

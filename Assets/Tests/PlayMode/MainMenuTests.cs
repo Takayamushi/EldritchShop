@@ -19,6 +19,7 @@ namespace EldritchShop.Tests
         private const int NewGame = 0;
         private const int RoomTester = 1;
         private const int DayTester = 2;
+        private const int Continue = 3;
 
         private PlaceholderMenu menu;
         private PuzzleRoomTester tester;
@@ -32,6 +33,48 @@ namespace EldritchShop.Tests
             Assert.That(SceneManager.sceneCount, Is.EqualTo(1), "The game started without a choice.");
             menu = Object.FindFirstObjectByType<PlaceholderMenu>();
             tester = Object.FindFirstObjectByType<PuzzleRoomTester>();
+        }
+
+        [SetUp]
+        public void SaveInAFolderOfTheTest()
+        {
+            SaveFile.Folder = Application.temporaryCachePath;
+            SaveFile.Delete();
+        }
+
+        [TearDown]
+        public void ForgetTheSaveOfTheTest()
+        {
+            SaveFile.Delete();
+            SaveFile.Folder = Application.persistentDataPath;
+        }
+
+        [UnityTest]
+        public IEnumerator ContinueStartsTheSavedMorningWithItsCoinsAndCurios()
+        {
+            menu.Choose(NewGame);
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Shop");
+            GameSave saved = SaveFile.Read();
+            Assert.That(saved.day, Is.EqualTo(1));
+            Assert.That(saved.curios.Length, Is.EqualTo(2), "The two starting curios.");
+
+            saved.coins = 42;
+            SaveFile.Write(saved);
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Main.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            menu = Object.FindFirstObjectByType<PlaceholderMenu>();
+            Assert.That(menu.Options, Contains.Item("Continue"));
+
+            menu.Choose(Continue);
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Shop");
+
+            var flow = Object.FindFirstObjectByType<GameFlow>();
+            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.Preparation));
+            Assert.That(flow.Cycle.DayNumber, Is.EqualTo(1));
+            Assert.That(flow.Wallet.Coins, Is.EqualTo(42));
+            Assert.That(flow.Storage.Curios.Count, Is.EqualTo(2));
+            Assert.That(flow.Storage.Shelved.Count, Is.EqualTo(2));
         }
 
         [UnityTest]

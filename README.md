@@ -6,6 +6,8 @@ A top-down 2D game made with Unity 6000.3.11f1 (working title *Curio Shop Dreame
 
 Open `Assets/Scenes/Main.unity` and press Play. Main stays loaded: it shows the menu, and New Game brings in the Dungeon or Shop scene to fit the time of day.
 
+Each morning is saved to `savegame.json` in the player data folder of Unity, and *Continue* in the menu brings the game back to the last one (it is listed once a game is saved). Starting a new game replaces the save.
+
 The Puzzle Room Tester in the menu plays one puzzle room on its own. Add new puzzle rooms to `Assets/Data/PuzzleRooms/PuzzleRooms.asset` to list them there.
 
 The Day Tester in the menu starts on the second morning, with unidentified curios as if from the night before, and returns to the menu when the player falls asleep. The *Main Menu* object in the Main scene lists those curios.
@@ -43,6 +45,7 @@ Unity.exe -batchmode -projectPath . -runTests -testPlatform EditMode -testCatego
 | The shop view or the time of day | Shop, Curios, Customers |
 | Identifying, pricing or shelves | Curios |
 | A customer, a conversation or haggling | Customers |
+| Saving or continuing a game | GameFlow, Menu |
 | Phases of the day and night | GameFlow, Shop, Menu |
 | The main menu or a tester | Menu |
 | The Game Data window | GameData |

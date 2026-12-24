@@ -16,13 +16,14 @@ Paths below are under `Assets/Scripts` unless they say otherwise.
 - `ShopHours`: time of day, halts when a customer arrives; `DayBar`: shows the time left
 - `DaySales`, `DaySummary`: what was sold; `RewardOverview`: finds, after the night
 - `PhasePanel`: placeholder phase name and night key
+- `GameSave` (what a saved game keeps, from the morning of a day), `SaveFile` (the one save, as a file): saved at each morning by `GameFlow`, continued from `MainMenu`
 
 ## Shop (`Shop/`)
 - Views: `ShopView` (seller's view, shelves), `StreetView` (street and its light), `BedroomView`, `FallingAsleep`
 - Selecting: `ShopSelection` (mouse, keys, gamepad), `ShopSpot` (a selectable place), `SpotNavigation` (arrow keys)
 - Curios: `CurioData` (definition), `CurioItem` (one owned), `Inventory`, `Identification`, `CurioPanel` (identify, price, shelve, offer)
 - Customers: `CustomerData` (requests, lines, haggling style), `CustomerFigure` (walks, mood), `ConversationBox` (lines, options, patience, price bar)
-- Haggling: `Haggling` (rules of one visit, no scene), `HagglingData` (its values); `Game/ShopDay` leads through it
+- Haggling: `Haggling` (rules of one visit, no scene, by the customer's `HagglingStyle`), `HagglingData` (its values); `Game/ShopDay` leads through it
 - Other: `Wallet`, `ShopClock`; values in `MoneyData`, `SleepData`
 
 ## Dungeon (`Dungeon/`)
@@ -38,7 +39,7 @@ Paths below are under `Assets/Scripts` unless they say otherwise.
 - Values in `RhythmSettings`, `TrackData`
 
 ## Menu and shared
-- `Menu/`: `MainMenu`, `PuzzleRoomTester`, `PuzzleRoomList`, `DayTestData`
+- `Menu/`: `MainMenu` (New Game, testers, and Continue once a game is saved), `PuzzleRoomTester`, `PuzzleRoomList`, `DayTestData`
 - `GameData` (base of all data assets), `LookAndSoundData`, `ScreenFade`, `Quad` (four-corner shapes)
 - Placeholders: `PlaceholderMenu`, `PlaceholderPanel`, `PlaceholderSound`, `PlaceholderSprite`
 

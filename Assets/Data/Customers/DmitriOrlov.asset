@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: "Dmitri Orlov"
   peculiarities: "Argues over every price and often quotes his grandmother."
-  hagglingStyle: 1
+  hagglingStyle: 2
   dreamHints:
   - "Something near the river seems to linger after dawn."
   requests:
@@ -30,6 +30,7 @@ MonoBehaviour:
     rightCurioLine: "That is the one! My grandmother had one just like it, only better."
     wrongCurioLine: "That? The spirit would laugh at me, and so would my grandmother. Show me something else."
   offerLine: "I am no fool, though. {offer} coins."
+  hesitatedLine: "{price}? No, no. I must feel I won this. Ask me again, and not so quickly."
   tooMuchLine: "{price}! For that, my grandmother bought a whole goat. {offer}, because you have an honest face."
   soldLine: "{price} coins. My grandmother would have paid less, but she is not here. Good day!"
   outOfPatienceLine: "{price} coins! My grandmother would have walked out long ago. So do I!"

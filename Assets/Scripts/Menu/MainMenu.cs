@@ -11,6 +11,9 @@ namespace EldritchShop.Menu
     {
         private const int NewGame = 0;
         private const int RoomTester = 1;
+        private const int DayTester = 2;
+        /// <summary>Listed last, and only once a game has been saved.</summary>
+        private const int Continue = 3;
 
         [SerializeField] private PlaceholderMenu menu;
         [SerializeField] private PuzzleRoomTester tester;
@@ -43,7 +46,10 @@ namespace EldritchShop.Menu
         private void ShowTitle(int selected)
         {
             isSelectingRoom = false;
-            menu.Show("Curio Shop Dreamer", new[] { "New Game", "Puzzle Room Tester", "Day Tester" }, selected);
+            var options = new List<string> { "New Game", "Puzzle Room Tester", "Day Tester" };
+            if (SaveFile.Exists)
+                options.Add("Continue");
+            menu.Show("Curio Shop Dreamer", options, selected);
         }
 
         private void ShowRooms()
@@ -63,8 +69,10 @@ namespace EldritchShop.Menu
                     StartGame();
                 else if (option == RoomTester)
                     ShowRooms();
-                else
+                else if (option == DayTester)
                     TestDay();
+                else if (option == Continue && SaveFile.Exists)
+                    ContinueGame();
             }
             else if (option < roomList.Rooms.Count)
             {
@@ -86,6 +94,12 @@ namespace EldritchShop.Menu
         {
             Hide();
             game.SetActive(true);
+        }
+
+        private void ContinueGame()
+        {
+            game.GetComponent<GameFlow>().ContinueFrom(SaveFile.Read());
+            StartGame();
         }
 
         private void TestDay()

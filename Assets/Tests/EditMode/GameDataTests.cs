@@ -118,6 +118,8 @@ namespace EldritchShop.Tests
 
         [TestCase("lowestLimitPercent", 140, "above the highest limit", TestName = "ALowestLimitAboveTheHighestIsReported")]
         [TestCase("firstOfferPercent", 110, "first offer is above", TestName = "AFirstOfferAboveTheLowestLimitIsReported")]
+        [TestCase("easyFirstOfferPercent", 110, "first offer is above", TestName = "AnEasyCustomersFirstOfferAboveTheLowestLimitIsReported")]
+        [TestCase("hardFirstOfferPercent", 110, "first offer is above", TestName = "AHardCustomersFirstOfferAboveTheLowestLimitIsReported")]
         public void HagglingValuesThatContradictEachOtherAreReported(string property, int value, string problem)
         {
             HagglingData haggling = CreateHaggling();
@@ -136,7 +138,7 @@ namespace EldritchShop.Tests
 
             Assert.That(haggling.FindProblem(), Is.Empty);
             Assert.That(haggling.Summary,
-                Is.EqualTo("For a curio worth 20 coins, a customer first offers 15 and pays at most 20 to 26."));
+                Is.EqualTo("For a curio worth 20 coins, a medium customer first offers 15 and pays at most 20 to 26."));
         }
 
         [Test]

@@ -159,11 +159,80 @@ namespace EldritchShop.Tests
             Assert.That(haggling.Patience, Is.EqualTo(haggling.MostPatience - 1));
         }
 
+        [Test]
+        public void AnEasyCustomerHasMorePatienceAndOpensHigher()
+        {
+            Haggling haggling = Begin(CreateCurio(30), HagglingStyle.Easy);
+
+            Assert.That(haggling.MostPatience, Is.EqualTo(5));
+            Assert.That(haggling.Offer, Is.EqualTo(17));
+        }
+
+        [Test]
+        public void AHardCustomerHasLessPatienceAndOpensLower()
+        {
+            Haggling haggling = Begin(CreateCurio(30), HagglingStyle.Hard);
+
+            Assert.That(haggling.MostPatience, Is.EqualTo(3));
+            Assert.That(haggling.Offer, Is.EqualTo(13));
+        }
+
+        [Test]
+        public void AHardCustomerHesitatesOverAFairPriceOnceAndItCostsPatience()
+        {
+            Haggling haggling = Begin(CreateCurio(30), HagglingStyle.Hard);
+
+            Assert.That(haggling.Ask(24), Is.EqualTo(HagglingAnswer.Hesitated));
+
+            Assert.That(haggling.Patience, Is.EqualTo(haggling.MostPatience - 1));
+            Assert.That(haggling.Offer, Is.EqualTo(13));
+            Assert.That(haggling.HighestAsk, Is.EqualTo(30));
+        }
+
+        [Test]
+        public void AHardCustomerAgreesToTheSameFairPriceAfterHesitating()
+        {
+            Haggling haggling = Begin(CreateCurio(30), HagglingStyle.Hard);
+            haggling.Ask(24);
+
+            Assert.That(haggling.Ask(24), Is.EqualTo(HagglingAnswer.Agreed));
+            Assert.That(haggling.Patience, Is.EqualTo(haggling.MostPatience - 1));
+        }
+
+        [Test]
+        public void AHardCustomerAgreesToAFairPriceAfterAnyEarlierRefusal()
+        {
+            Haggling haggling = Begin(CreateCurio(30), HagglingStyle.Hard);
+            Assert.That(haggling.Ask(24), Is.EqualTo(HagglingAnswer.Hesitated));
+            Assert.That(haggling.Ask(30), Is.EqualTo(HagglingAnswer.Refused));
+
+            Assert.That(haggling.Ask(24), Is.EqualTo(HagglingAnswer.Agreed));
+        }
+
+        [Test]
+        public void AMediumCustomerNeverHesitates()
+        {
+            Haggling haggling = Begin(CreateCurio(30), HagglingStyle.Medium);
+
+            Assert.That(haggling.Ask(24), Is.EqualTo(HagglingAnswer.Agreed));
+            Assert.That(haggling.Patience, Is.EqualTo(haggling.MostPatience));
+        }
+
+        [Test]
+        public void AHardCustomerRunsOutOfPatienceOnAFairPriceWhenItHasNoneLeft()
+        {
+            Set(data, "hardPatience", 1);
+            Haggling haggling = Begin(CreateCurio(30), HagglingStyle.Hard);
+
+            Assert.That(haggling.Ask(24), Is.EqualTo(HagglingAnswer.OutOfPatience));
+            Assert.That(haggling.Patience, Is.Zero);
+        }
+
         [TestCase(0f, 20, TestName = "TheLeastGenerousCustomerPaysTheLowestLimit")]
         [TestCase(1f, 26, TestName = "TheMostGenerousCustomerPaysTheHighestLimit")]
         public void GenerosityDecidesWhatACustomerPaysAtMost(float generosity, int limit)
         {
-            var haggling = new Haggling(data, generosity);
+            var haggling = new Haggling(data, HagglingStyle.Medium, generosity);
             haggling.Begin(CreateCurio(30));
 
             Assert.That(haggling.Ask(limit), Is.EqualTo(HagglingAnswer.Agreed));
@@ -188,9 +257,9 @@ namespace EldritchShop.Tests
             Assert.That(() => inventory.Remove(curio), Throws.InstanceOf<System.InvalidOperationException>());
         }
 
-        private Haggling Begin(CurioItem curio)
+        private Haggling Begin(CurioItem curio, HagglingStyle style = HagglingStyle.Medium)
         {
-            var haggling = new Haggling(data, Generosity);
+            var haggling = new Haggling(data, style, Generosity);
             haggling.Begin(curio);
             return haggling;
         }

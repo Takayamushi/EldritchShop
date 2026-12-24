@@ -43,6 +43,15 @@ namespace EldritchShop.Game
             StartDay();
         }
 
+        /// <summary>Continues a saved game in the morning of its day. Nothing is announced, as the phase does not change.</summary>
+        public void ResumeMorning(int dayNumber)
+        {
+            Require(GamePhase.Preparation);
+            if (dayNumber < 1)
+                throw new ArgumentOutOfRangeException(nameof(dayNumber));
+            DayNumber = dayNumber;
+        }
+
         /// <summary>Leaves out the rest of the day and the night after it, for tests of the day alone.</summary>
         public void SkipToNextMorning()
         {

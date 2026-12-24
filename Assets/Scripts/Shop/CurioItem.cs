@@ -28,6 +28,9 @@ namespace EldritchShop.Shop
 
         public void Identify() => IsIdentified = true;
 
+        /// <summary>Sets the price of a saved curio, within the limits of the price steps.</summary>
+        public void SetPrice(int price) => Price = Math.Clamp(price, priceStep, highestPrice);
+
         /// <summary>Goes to the next multiple of the price step, so that prices stay round.</summary>
         public void RaisePrice() => Price = Math.Min(highestPrice, (Price / priceStep + 1) * priceStep);
 

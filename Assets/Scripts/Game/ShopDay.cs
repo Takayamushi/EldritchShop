@@ -285,6 +285,12 @@ namespace EldritchShop.Game
             }
 
             shop.ShowMood(CustomerMood.Displeased);
+            if (answer == HagglingAnswer.Hesitated)
+            {
+                Haggle(flow.CurrentCustomer.HesitatedLine(price, haggling.Offer), AskForMore);
+                return;
+            }
+
             if (answer == HagglingAnswer.Refused)
             {
                 Haggle(flow.CurrentCustomer.TooMuchLine(price, haggling.Offer), AskForMore);

@@ -51,6 +51,15 @@ namespace EldritchShop.Shop
             Changed?.Invoke();
         }
 
+        /// <summary>Puts a curio of the player on a given shelf, as a saved shop has it. The shelf must be empty.</summary>
+        public void PlaceOnShelf(CurioItem curio, int shelf)
+        {
+            if (!CanPutOnShelf(curio) || shelf < 0 || shelf >= ShelfCount || shelves[shelf] != null)
+                throw new InvalidOperationException($"{curio.DisplayName} cannot be put on shelf {shelf}.");
+            shelves[shelf] = curio;
+            Changed?.Invoke();
+        }
+
         /// <summary>Takes a curio off its shelf. The others stay where they are.</summary>
         public void TakeOffShelf(CurioItem curio)
         {
@@ -73,5 +82,8 @@ namespace EldritchShop.Shop
 
         /// <summary>True once the player has ever owned the curio. It stays true after a sale.</summary>
         public bool HasCollected(CurioData curio) => collected.Contains(curio);
+
+        /// <summary>Remembers a curio that was owned and sold before a saved shop was loaded.</summary>
+        public void MarkCollected(CurioData curio) => collected.Add(curio);
     }
 }
