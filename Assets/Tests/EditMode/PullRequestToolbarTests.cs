@@ -97,13 +97,6 @@ namespace EldritchShop.Tests
             Assert.That(PullRequest.Pick("[]"), Is.Null);
         }
 
-        [Test]
-        public void ALongTitleIsCutInTheToolbar()
-        {
-            var pullRequest = new PullRequest { number = 1, state = "open", title = new string('a', 60) };
-            Assert.That(pullRequest.Label, Is.EqualTo("PR 1: " + new string('a', 39) + "…"));
-        }
-
         private void Write(string path, string text)
         {
             string fullPath = Path.Combine(folder, path);

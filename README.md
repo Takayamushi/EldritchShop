@@ -22,7 +22,7 @@ A dungeon is a text map in `Assets/Data/Dungeons`, one character for each tile. 
 
 ## In the editor
 
-The toolbar shows next to the play button which pull request is checked out, found on GitHub by the branch. Click it to open the pull request. If it is missing, right-click the toolbar and turn on *Eldritch Shop > Pull Request*.
+The toolbar shows next to the play button which pull request is checked out, found on GitHub by the branch. Click it to open the pull request. Unity hides it at first: right-click the toolbar and turn on *Eldritch Shop > Pull Request*.
 
 ## Where things go
 

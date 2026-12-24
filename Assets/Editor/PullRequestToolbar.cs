@@ -9,7 +9,7 @@ namespace EldritchShop.EditorTools
 {
     /// <summary>
     /// Shows next to the play button which pull request is checked out. A click opens it on GitHub.
-    /// To hide or move it, right-click the toolbar.
+    /// Unity hides new toolbar elements: right-click the toolbar once to turn it on.
     /// </summary>
     [InitializeOnLoad]
     public static class PullRequestToolbar
@@ -57,10 +57,10 @@ namespace EldritchShop.EditorTools
             if (string.IsNullOrEmpty(checkout.Branch))
                 return string.IsNullOrEmpty(checkout.Commit) ? "No Git branch" : $"Commit {ShortCommit()}";
             if (!HasAnswer)
-                return $"{checkout.Branch} (PR …)";
+                return $"PR …: {checkout.Branch}";
             if (state.failed)
-                return $"{checkout.Branch} (PR unknown)";
-            return state.found ? state.pullRequest.Label : $"{checkout.Branch} (no PR)";
+                return $"PR unknown: {checkout.Branch}";
+            return state.found ? state.pullRequest.Label : $"No PR: {checkout.Branch}";
         }
 
         private static string Tooltip()

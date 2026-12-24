@@ -7,8 +7,6 @@ namespace EldritchShop.EditorTools
     [Serializable]
     public sealed class PullRequest
     {
-        private const int LongestTitle = 40;
-
         public int number;
         public string title;
         public string state;
@@ -19,17 +17,11 @@ namespace EldritchShop.EditorTools
 
         public string Status => IsOpen ? "open" : string.IsNullOrEmpty(merged_at) ? "closed" : "merged";
 
-        /// <summary>Short enough for the toolbar. Open is the usual state, so only the others are named.</summary>
-        public string Label
-        {
-            get
-            {
-                string shortTitle = title.Length <= LongestTitle
-                    ? title
-                    : title.Substring(0, LongestTitle - 1).TrimEnd() + "…";
-                return IsOpen ? $"PR {number}: {shortTitle}" : $"PR {number} ({Status}): {shortTitle}";
-            }
-        }
+        /// <summary>
+        /// The toolbar cuts off long texts, so the number comes first and the title last.
+        /// Open is the usual status, so only the others are named.
+        /// </summary>
+        public string Label => IsOpen ? $"PR {number}: {title}" : $"PR {number} ({Status}): {title}";
 
         /// <summary>
         /// Picks the pull request of a branch from GitHub's answer, a list with the newest first.
