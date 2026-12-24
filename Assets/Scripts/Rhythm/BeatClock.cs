@@ -31,6 +31,8 @@ namespace EldritchShop.Rhythm
         /// <summary>Raised when a track starts, or restarts with another BPM.</summary>
         public event Action Started;
 
+        public event Action Stopped;
+
         public bool IsRunning { get; private set; }
         public BeatMap Map { get; private set; }
 
@@ -71,6 +73,14 @@ namespace EldritchShop.Rhythm
 
             IsRunning = true;
             Started?.Invoke();
+        }
+
+        /// <summary>Silences the track and the beat until the next Play.</summary>
+        public void Stop()
+        {
+            source.Stop();
+            IsRunning = false;
+            Stopped?.Invoke();
         }
 
         /// <summary>Judges an input by the time it was pressed, on the Time.realtimeSinceStartup timeline.</summary>

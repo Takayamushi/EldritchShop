@@ -28,7 +28,14 @@ namespace EldritchShop
 
         /// <summary>A soft bell at one pitch.</summary>
         public static AudioClip CreateBell(string name, double frequency) => Create(name, 0.4f, time =>
+            Bell(frequency, time));
+
+        /// <summary>A bell that comes back twice, fainter each time.</summary>
+        public static AudioClip CreateEcho(string name, double frequency) => Create(name, 0.9f, time =>
+            Bell(frequency, time) + 0.4 * Bell(frequency, time - 0.22) + 0.16 * Bell(frequency, time - 0.44));
+
+        private static double Bell(double frequency, double time) => time < 0 ? 0 :
             (Math.Sin(2 * Math.PI * frequency * time) + 0.3 * Math.Sin(4 * Math.PI * frequency * time))
-            * Math.Exp(-time * 9) * 0.6);
+            * Math.Exp(-time * 9) * 0.6;
     }
 }

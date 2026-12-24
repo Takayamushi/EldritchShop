@@ -516,6 +516,7 @@ MonoBehaviour:
   map: {fileID: 1100002}
   movement: {fileID: 1200002}
   health: {fileID: 1200004}
+  clock: {fileID: 1000002}
 --- !u!1 &1200000
 GameObject:
   m_ObjectHideFlags: 0

@@ -32,11 +32,16 @@ namespace EldritchShop.Rhythm
             }
         }
 
-        private void OnEnable() => clock.Started += Restart;
+        private void OnEnable()
+        {
+            clock.Started += Restart;
+            clock.Stopped += Restart;
+        }
 
         private void OnDisable()
         {
             clock.Started -= Restart;
+            clock.Stopped -= Restart;
             Restart();
         }
 
