@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 
 namespace EldritchShop.Tests
 {
-    public sealed class GameFlowTests
+    public sealed class GameFlowTests : SilentTests
     {
         private GameFlow flow;
 

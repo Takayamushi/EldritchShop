@@ -19,10 +19,13 @@ namespace EldritchShop.Dungeon
         [SerializeField] private Color floorAlternateColor = new Color(0.23f, 0.22f, 0.34f);
         [SerializeField] private Color wallColor = new Color(0.08f, 0.07f, 0.13f);
         [SerializeField] private Color doorColor = new Color(0.42f, 0.30f, 0.24f);
+        [SerializeField] private Color shutDoorColor = new Color(0.22f, 0.15f, 0.17f);
         [SerializeField] private Color hazardColor = new Color(0.85f, 0.25f, 0.30f);
         [SerializeField] private Color exitColor = new Color(0.95f, 0.80f, 0.35f);
 
         private readonly Dictionary<Vector2Int, GameObject> rooms = new Dictionary<Vector2Int, GameObject>();
+        private readonly Dictionary<Vector2Int, SpriteRenderer> doors = new Dictionary<Vector2Int, SpriteRenderer>();
+        private readonly HashSet<Vector2Int> shutRooms = new HashSet<Vector2Int>();
         private readonly List<Enemy> enemies = new List<Enemy>();
         private readonly Dictionary<Vector2Int, CurioPickup> pickups = new Dictionary<Vector2Int, CurioPickup>();
 
@@ -54,6 +57,30 @@ namespace EldritchShop.Dungeon
         public Vector3 RoomCenter(Vector2Int room) => transform.TransformPoint(new Vector2(
             room.x * roomSize.x + (roomSize.x - 1) / 2f,
             room.y * roomSize.y + (roomSize.y - 1) / 2f));
+
+        /// <summary>The parent for things in a room. It is hidden while the player is in another room.</summary>
+        public Transform RoomObject(Vector2Int room) => rooms[room].transform;
+
+        /// <summary>Shut doors keep the player in. A room can always be entered.</summary>
+        public void SetDoorsShut(Vector2Int room, bool areShut)
+        {
+            if (areShut)
+                shutRooms.Add(room);
+            else
+                shutRooms.Remove(room);
+
+            foreach (KeyValuePair<Vector2Int, SpriteRenderer> door in doors)
+            {
+                if (Layout.RoomOf(door.Key) == room)
+                    door.Value.color = areShut ? shutDoorColor : doorColor;
+            }
+        }
+
+        public bool CanMove(Vector2Int from, Vector2Int to)
+        {
+            Vector2Int room = Layout.RoomOf(from);
+            return Layout.IsWalkable(to) && (Layout.RoomOf(to) == room || !shutRooms.Contains(room));
+        }
 
         public void SetRoomVisible(Vector2Int room, bool isVisible) => rooms[room].SetActive(isVisible);
 
@@ -91,7 +118,10 @@ namespace EldritchShop.Dungeon
                 for (int y = room.y * roomSize.y; y < (room.y + 1) * roomSize.y; y++)
                 {
                     var cell = new Vector2Int(x, y);
-                    PlaceholderSprite.Create($"Tile {x},{y}", parent.transform, cell, Vector2.one, ColorOf(cell), 0);
+                    SpriteRenderer tile = PlaceholderSprite.Create($"Tile {x},{y}", parent.transform, cell, Vector2.one,
+                        ColorOf(cell), 0);
+                    if (Layout.IsDoor(cell))
+                        doors.Add(cell, tile);
                     if (Layout.TileAt(cell) == DungeonTile.Hazard)
                         PlaceholderSprite.Create("Hazard", parent.transform, cell, new Vector2(0.6f, 0.6f), hazardColor, 1);
                 }
