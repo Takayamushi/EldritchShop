@@ -72,6 +72,15 @@ namespace EldritchShop.Dungeon
             return pickup.Curio;
         }
 
+        public void RemoveCurios(Predicate<CurioData> shouldRemove)
+        {
+            foreach (Vector2Int cell in Layout.CurioSpots)
+            {
+                if (pickups.TryGetValue(cell, out CurioPickup pickup) && shouldRemove(pickup.Curio))
+                    TakeCurio(cell);
+            }
+        }
+
         private GameObject BuildRoom(Vector2Int room)
         {
             var parent = new GameObject($"Room {room.x},{room.y}");

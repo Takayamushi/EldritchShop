@@ -89,6 +89,30 @@ namespace EldritchShop.Tests
             Assert.That(flow.Storage.Curios[0].Data.DisplayName, Is.EqualTo("Hearth Keeper's Spoon"));
         }
 
+        [UnityTest]
+        public IEnumerator ACollectedCurioIsGoneTheNextNight()
+        {
+            var firstNight = new DungeonWalker();
+            yield return firstNight.SpeedUp();
+            yield return firstNight.WalkTo(firstNight.Layout.CurioSpots[2]);
+
+            do
+                yield return Advance();
+            while (flow.Cycle.Phase != GamePhase.Exploration);
+            AssertIn(GamePhase.Exploration, "Dungeon", 2);
+
+            yield return null;
+            Assert.That(Object.FindObjectsByType<CurioPickup>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length,
+                Is.EqualTo(2));
+
+            var secondNight = new DungeonWalker();
+            yield return secondNight.SpeedUp();
+            yield return secondNight.WalkTo(secondNight.Layout.CurioSpots[2]);
+            yield return Advance();
+            Assert.That(flow.LastFinds, Is.Empty);
+            Assert.That(flow.Storage.Curios.Count, Is.EqualTo(1));
+        }
+
         private IEnumerator Advance()
         {
             flow.Advance();

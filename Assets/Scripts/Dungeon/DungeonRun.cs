@@ -33,6 +33,9 @@ namespace EldritchShop.Dungeon
             movement.MoveAttempted -= CheckTile;
         }
 
+        /// <summary>Leaves out the curios that the player collected on an earlier night.</summary>
+        public void RemoveCollected(Predicate<CurioData> isCollected) => map.RemoveCurios(isCollected);
+
         /// <summary>The player can no longer move or get hurt.</summary>
         public void Stop()
         {

@@ -73,6 +73,18 @@ namespace EldritchShop.Tests
             Assert.That(item.DisplayName, Is.EqualTo("Cracked Asson"));
         }
 
+        [Test]
+        public void TheInventoryRemembersWhatWasCollected()
+        {
+            var asson = Load<CurioData>("Curios/CrackedAsson");
+            var inventory = new Inventory();
+            Assert.That(inventory.HasCollected(asson), Is.False);
+
+            inventory.Add(new CurioItem(asson));
+            Assert.That(inventory.HasCollected(asson), Is.True);
+            Assert.That(inventory.HasCollected(Load<CurioData>("Curios/LeshysMossCharm")), Is.False);
+        }
+
         private static T Load<T>(string path) where T : ScriptableObject =>
             AssetDatabase.LoadAssetAtPath<T>($"Assets/Data/{path}.asset");
 
