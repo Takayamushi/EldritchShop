@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace EldritchShop.Tests
 {
+    [Category("Shop")]
     public sealed class SpotNavigationTests
     {
         [Test]

@@ -8,6 +8,7 @@ using UnityEngine;
 namespace EldritchShop.Tests
 {
     /// <summary>Checks the shelves and the prices of the curios.</summary>
+    [Category("Curios")]
     public sealed class StockTests
     {
         private readonly List<CurioData> createdCurios = new List<CurioData>();

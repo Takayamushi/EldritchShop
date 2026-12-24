@@ -35,6 +35,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Dungeon")]
         public IEnumerator OneStepOntoADoorMovesPlayerAndCameraToTheNextRoom()
         {
             Vector2Int firstRoom = view.Room;
@@ -56,6 +57,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Dungeon")]
         public IEnumerator TheDungeonCanBeCrossedUnhurtToTheExit()
         {
             yield return walker.WalkTo(walker.FindTile(DungeonTile.Exit));
@@ -67,6 +69,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Dungeon")]
         public IEnumerator StayingOnAHazardHurtsUntilThePlayerDies()
         {
             yield return walker.WalkTo(walker.FindTile(DungeonTile.Hazard));
@@ -79,6 +82,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Dungeon")]
         public IEnumerator EveryCurioCanBePickedUpOnce()
         {
             var run = Object.FindFirstObjectByType<DungeonRun>();
@@ -91,6 +95,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Puzzles")]
         public IEnumerator EveryPuzzleShutsItsRoomUntilItIsSolved()
         {
             // In the order in which the player reaches them.
@@ -115,6 +120,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Puzzles")]
         public IEnumerator AWrongAnswerDoesNotSolveTheEcho()
         {
             var echo = Object.FindFirstObjectByType<EchoPuzzle>();
@@ -132,6 +138,7 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        [Category("Puzzles")]
         public IEnumerator TheDreamDoubleCanAlwaysStillBeSolved()
         {
             var dream = Object.FindFirstObjectByType<DreamDoublePuzzle>();

@@ -11,6 +11,7 @@ namespace EldritchShop.Tests
     public sealed class ShopDataTests
     {
         [Test]
+        [Category("Curios")]
         public void EveryCurioIsComplete()
         {
             List<CurioData> curios = LoadAll<CurioData>();
@@ -28,6 +29,7 @@ namespace EldritchShop.Tests
         }
 
         [Test]
+        [Category("Customers")]
         public void EveryCustomerIsCompleteAndCanBeSatisfied()
         {
             List<CustomerData> customers = LoadAll<CustomerData>();
@@ -56,6 +58,7 @@ namespace EldritchShop.Tests
         }
 
         [Test]
+        [Category("Customers")]
         public void ARequestAcceptsOnlyItsMatchingCurios()
         {
             CustomerRequest request = Load<CustomerData>("Customers/SolangePierre").Requests[0];
@@ -67,6 +70,7 @@ namespace EldritchShop.Tests
         }
 
         [Test]
+        [Category("Customers")]
         public void TheStartingCuriosFitTheCustomersOfTheFirstDay()
         {
             CustomerRequest solange = Load<CustomerData>("Customers/SolangePierre").Requests[0];
@@ -77,6 +81,7 @@ namespace EldritchShop.Tests
         }
 
         [Test]
+        [Category("Customers")]
         public void TheFindsOfTheFirstNightCanSatisfyBothCustomers()
         {
             CustomerRequest solange = Load<CustomerData>("Customers/SolangePierre").Requests[0];
@@ -97,6 +102,7 @@ namespace EldritchShop.Tests
         }
 
         [Test]
+        [Category("Curios")]
         public void ACurioHidesItsNameUntilItIsIdentified()
         {
             var item = new CurioItem(Load<CurioData>("Curios/CrackedAsson"));
@@ -107,6 +113,7 @@ namespace EldritchShop.Tests
         }
 
         [Test]
+        [Category("Curios")]
         public void TheInventoryRemembersWhatWasCollected()
         {
             var asson = Load<CurioData>("Curios/CrackedAsson");
@@ -119,6 +126,7 @@ namespace EldritchShop.Tests
         }
 
         [Test]
+        [Category("Curios")]
         public void OnlyAnIdentifiedCurioOfThePlayerGoesOnAShelf()
         {
             var item = new CurioItem(Load<CurioData>("Curios/CrackedAsson"));

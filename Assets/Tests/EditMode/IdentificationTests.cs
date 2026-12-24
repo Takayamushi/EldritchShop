@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace EldritchShop.Tests
 {
+    [Category("Curios")]
     public sealed class IdentificationTests
     {
         private const int Fee = 5;

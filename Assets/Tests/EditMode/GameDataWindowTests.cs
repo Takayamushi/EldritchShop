@@ -17,6 +17,7 @@ using Object = UnityEngine.Object;
 namespace EldritchShop.Tests
 {
     /// <summary>Checks the Game Data window: its pages, its search, new items, the map and the window itself.</summary>
+    [Category("GameData")]
     public sealed class GameDataWindowTests
     {
         private const string MapPath = "Assets/Data/Dungeons/MapDraftTest.txt";

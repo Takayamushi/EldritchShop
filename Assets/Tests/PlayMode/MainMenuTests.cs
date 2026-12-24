@@ -13,6 +13,7 @@ using UnityEngine.TestTools;
 
 namespace EldritchShop.Tests
 {
+    [Category("Menu")]
     public sealed class MainMenuTests : SilentTests
     {
         private const int NewGame = 0;

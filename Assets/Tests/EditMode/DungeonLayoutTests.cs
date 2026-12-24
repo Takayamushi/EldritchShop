@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace EldritchShop.Tests
 {
+    [Category("Dungeon")]
     public sealed class DungeonLayoutTests
     {
         private static readonly Vector2Int[] Directions =
