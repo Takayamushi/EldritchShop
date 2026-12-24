@@ -103,7 +103,7 @@ namespace EldritchShop.Game
             float radius = bar.height / 2f;
             DrawRounded(bar, sky, Faded(Color.white, strength), radius);
             if (passed.width >= 1f)
-                DrawRounded(passed, Texture2D.whiteTexture, Faded(PassedColor, strength), radius);
+                DrawRounded(passed, Texture2D.whiteTexture, PassedColor, radius);
 
             var sun = new Vector2(passed.xMax, bar.center.y);
             DrawSun(sun, SunSize * unit, Faded(SunEdgeColor, strength));

@@ -27,7 +27,6 @@ namespace EldritchShop.EditorTools
         private readonly List<GameData> shownData = new List<GameData>();
         private readonly List<MapDraft> drafts = new List<MapDraft>();
         private List<GameDataPage> pages = new List<GameDataPage>();
-        private Font mapFont;
         private ListView pageList;
         private VisualElement itemColumn;
         private ListView itemList;
@@ -42,12 +41,7 @@ namespace EldritchShop.EditorTools
             window.minSize = new Vector2(640f, 360f);
         }
 
-        private void OnEnable()
-        {
-            // The letters of a map only line up when all are equally wide.
-            mapFont = Font.CreateDynamicFontFromOSFont(new[] { "Consolas", "Menlo", "DejaVu Sans Mono" }, 13);
-            Undo.undoRedoPerformed += SaveDrafts;
-        }
+        private void OnEnable() => Undo.undoRedoPerformed += SaveDrafts;
 
         private void OnDisable()
         {
@@ -56,7 +50,6 @@ namespace EldritchShop.EditorTools
             foreach (MapDraft draft in drafts)
                 DestroyImmediate(draft);
             drafts.Clear();
-            DestroyImmediate(mapFont);
         }
 
         private void CreateGUI()
@@ -80,7 +73,7 @@ namespace EldritchShop.EditorTools
             itemList.selectionChanged += picked => ShowItem(picked.Cast<GameData>().FirstOrDefault() ?? selectedItem);
 
             itemColumn = new VisualElement();
-            content = new ScrollView();
+            content = new ScrollView { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             content.style.flexGrow = 1f;
             content.style.paddingLeft = 14f;
             content.style.paddingRight = 10f;
@@ -219,6 +212,8 @@ namespace EldritchShop.EditorTools
             shownData.Add(data);
             var section = new VisualElement();
             section.style.marginBottom = 24f;
+            // Lines up the fields, as in the Inspector.
+            section.AddToClassList(InspectorElement.ussClassName);
 
             var heading = new Label(title);
             heading.style.fontSize = 16f;
@@ -291,7 +286,10 @@ namespace EldritchShop.EditorTools
 
             var serialized = new SerializedObject(draft);
             var text = new TextField { multiline = true };
-            text.style.unityFontDefinition = FontDefinition.FromFont(mapFont);
+            // The letters of a map only line up when all are equally wide. This font is a part of Unity's editor.
+            var font = (Font)EditorGUIUtility.Load("Fonts/RobotoMono/RobotoMono-Regular.ttf");
+            if (font != null)
+                text.style.unityFontDefinition = FontDefinition.FromFont(font);
             text.style.fontSize = 13f;
             text.BindProperty(serialized.FindProperty("text"));
             text.TrackSerializedObjectValue(serialized, _ =>
