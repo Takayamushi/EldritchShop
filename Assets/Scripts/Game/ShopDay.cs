@@ -90,7 +90,7 @@ namespace EldritchShop.Game
                 flow.Advance();
             else if (spot.Kind == ShopSpotKind.Bed)
                 StartCoroutine(GoToSleep());
-            else if (spot.Curio != null)
+            else
                 LookAt(spot.Curio);
         }
 
@@ -129,8 +129,6 @@ namespace EldritchShop.Game
         {
             switch (spot.Kind)
             {
-                case ShopSpotKind.Shelf:
-                    return spot.Curio != null ? spot.Curio.DisplayName : "An empty shelf";
                 case ShopSpotKind.Curio:
                     return spot.Curio.DisplayName;
                 case ShopSpotKind.Counter:

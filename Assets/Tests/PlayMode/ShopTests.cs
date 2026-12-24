@@ -86,12 +86,8 @@ namespace EldritchShop.Tests
             Assert.That(shop.Spots, Does.Contain(shop.Counter));
             // A customer comes to the counter, straight ahead of the player.
             Assert.That(opening.center.x, Is.EqualTo(0f).Within(0.001f));
-            ShopSpot[] shelves = shop.Spots.Where(spot => spot.Kind == ShopSpotKind.Shelf).ToArray();
-            int left = shelves.Count(spot => spot.Area.xMax <= opening.xMin);
-            int right = shelves.Count(spot => spot.Area.xMin >= opening.xMax);
-            Assert.That(left, Is.GreaterThan(0), "There are no shelves on the left.");
-            Assert.That(right, Is.EqualTo(left));
-            Assert.That(shelves.Any(spot => spot.Area.Overlaps(opening)), Is.False, "A shelf stands where customers do.");
+            Assert.That(CurioSpots().Any(spot => spot.Area.Overlaps(opening)), Is.False,
+                "A curio stands where customers do.");
 
             ChooseUntilClosed();
             yield return null;
@@ -177,18 +173,16 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
-        public IEnumerator ChoosingAnEmptyShelfDoesNothing()
+        public IEnumerator OnlyCuriosAndTheCounterCanBeSelected()
         {
             EnterShop();
+            CurioItem[] finds = BringHome("CrackedAsson");
 
-            selection.Select(shop.Spots.First(spot => spot.Kind == ShopSpotKind.Shelf && spot.Curio == null));
-            selection.Choose();
-            yield return WaitFrames(3);
-
-            Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.Preparation));
-            Assert.That(selection.enabled, Is.True);
-            Assert.That(panel.IsOpen, Is.False);
-            Assert.That(fallingAsleep.Line, Is.Empty);
+            // A new game leaves shelves empty.
+            Assert.That(shop.Spots.Count(spot => spot.Kind == ShopSpotKind.Counter), Is.EqualTo(1));
+            Assert.That(CurioSpots().Select(spot => spot.Curio), Is.EqualTo(flow.Storage.Shelved.Concat(finds)));
+            Assert.That(shop.Spots.Count, Is.EqualTo(CurioSpots().Length + 1));
+            yield return null;
         }
 
         [UnityTest]
@@ -305,19 +299,18 @@ namespace EldritchShop.Tests
         {
             EnterShop();
 
-            Assert.That(CurioSpots(), Is.Empty, "A curio lies on the counter.");
-            ShopSpot[] filled = shop.Spots.Where(spot => spot.Kind == ShopSpotKind.Shelf && spot.Curio != null).ToArray();
-            Assert.That(filled.Select(spot => spot.Curio), Is.EqualTo(flow.Storage.Curios));
-            Assert.That(filled.Count(spot => spot.Area.center.x < 0f), Is.EqualTo(1));
-            Assert.That(filled.Count(spot => spot.Area.center.x > 0f), Is.EqualTo(1));
-            foreach (ShopSpot shelf in filled)
+            Rect opening = shop.Counter.Area;
+            ShopSpot[] curios = CurioSpots();
+            Assert.That(curios.Select(spot => spot.Curio), Is.EqualTo(flow.Storage.Curios));
+            Assert.That(curios.Count(spot => spot.Area.xMax <= opening.xMin), Is.EqualTo(1));
+            Assert.That(curios.Count(spot => spot.Area.xMin >= opening.xMax), Is.EqualTo(1));
+            foreach (ShopSpot curio in curios)
             {
-                selection.Select(shelf);
-                Assert.That(day.Text, Is.EqualTo(shelf.Curio.Data.DisplayName));
+                Assert.That(curio.Area.yMin, Is.GreaterThan(opening.yMin), "A curio lies on the counter.");
+                selection.Select(curio);
+                Assert.That(day.Text, Is.EqualTo(curio.Curio.Data.DisplayName));
             }
 
-            selection.Select(shop.Spots.First(spot => spot.Kind == ShopSpotKind.Shelf && spot.Curio == null));
-            Assert.That(day.Text, Is.EqualTo("An empty shelf"));
             yield return null;
         }
 
@@ -329,10 +322,10 @@ namespace EldritchShop.Tests
             CurioItem[] finds = CreateCurios(3);
             shop.ShowCurios(flow.Storage.Shelved, finds);
 
-            ShopSpot[] curios = CurioSpots();
-            Assert.That(curios.Select(spot => spot.Curio), Is.EqualTo(finds));
-            AssertNothingOverlaps(curios);
-            selection.Select(curios[1]);
+            ShopSpot[] onCounter = CurioSpots().Where(spot => spot.Area.yMax < shop.Counter.Area.yMin).ToArray();
+            Assert.That(onCounter.Select(spot => spot.Curio), Is.EqualTo(finds));
+            AssertNothingOverlaps(CurioSpots());
+            selection.Select(onCounter[1]);
             Assert.That(day.Text, Is.EqualTo("Unidentified curio"));
             yield return null;
         }
@@ -343,9 +336,9 @@ namespace EldritchShop.Tests
             EnterShop();
             var directions = new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right };
 
-            foreach (int curioCount in new[] { 0, 3 })
+            foreach ((int shelvedCount, int counterCount) in new[] { (0, 0), (2, 0), (2, 3), (0, 3), (1, 4), (6, 3) })
             {
-                shop.ShowCurios(flow.Storage.Shelved, CreateCurios(curioCount));
+                shop.ShowCurios(CreateCurios(shelvedCount), CreateCurios(counterCount));
                 var reached = new HashSet<ShopSpot> { shop.Counter };
                 var open = new Queue<ShopSpot>(reached);
                 while (open.Count > 0)
@@ -361,7 +354,7 @@ namespace EldritchShop.Tests
 
                 string missed = string.Join(", ", shop.Spots.Where(spot => !reached.Contains(spot))
                     .Select(spot => $"{spot.Kind} at {spot.Area.center}"));
-                Assert.That(missed, Is.Empty, $"With {curioCount} curios.");
+                Assert.That(missed, Is.Empty, $"With {shelvedCount} curios on shelves and {counterCount} on the counter.");
             }
 
             yield return null;
@@ -380,7 +373,7 @@ namespace EldritchShop.Tests
             yield return Send(gamepad, new GamepadState());
 
             yield return Send(gamepad, new GamepadState(GamepadButton.DpadLeft));
-            Assert.That(selection.Current.Kind, Is.EqualTo(ShopSpotKind.Shelf), "The d-pad did not move the selection.");
+            Assert.That(selection.Current.Curio, Is.SameAs(flow.Storage.Shelved[0]), "The d-pad did not select the curio.");
             yield return Send(gamepad, new GamepadState());
 
             selection.Select(shop.Counter);
@@ -388,17 +381,16 @@ namespace EldritchShop.Tests
             Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.OpenShop));
             yield return Send(gamepad, new GamepadState());
 
-            ShopSpot rightShelf = shop.Spots.First(spot =>
-                spot.Kind == ShopSpotKind.Shelf && spot.Area.center.x > 0f);
-            yield return Send(mouse, MouseAt(rightShelf.Area.center));
-            Assert.That(selection.Current, Is.SameAs(rightShelf));
+            ShopSpot rightCurio = CurioSpots().First(spot => spot.Area.center.x > 0f);
+            yield return Send(mouse, MouseAt(rightCurio.Area.center));
+            Assert.That(selection.Current, Is.SameAs(rightCurio));
 
             var nothing = new Vector2(0f, -4.5f);
             Assert.That(shop.Spots.All(spot => !spot.Contains(nothing)));
             yield return Send(mouse, MouseAt(nothing));
             yield return Send(mouse, MouseAt(nothing).WithButton(MouseButton.Left));
             Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.OpenShop));
-            Assert.That(selection.Current, Is.SameAs(rightShelf));
+            Assert.That(selection.Current, Is.SameAs(rightCurio));
             yield return Send(mouse, MouseAt(nothing));
 
             yield return Send(mouse, MouseAt(shop.Counter.Area.center));
