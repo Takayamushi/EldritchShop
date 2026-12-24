@@ -4,7 +4,7 @@ A top-down 2D game made with Unity 6000.3.11f1 (working title *Curio Shop Dreame
 
 ## Playing
 
-Open `Assets/Scenes/MainMenu.unity` and press Play. New Game loads the Main scene, which stays loaded and brings in the Dungeon or Shop scene to fit the time of day. To skip the menu, play `Assets/Scenes/Main.unity`.
+Open `Assets/Scenes/Main.unity` and press Play. Main stays loaded: it shows the menu, and New Game brings in the Dungeon or Shop scene to fit the time of day.
 
 The Puzzle Room Tester in the menu plays one puzzle room on its own. Add new puzzle rooms to `Assets/Data/PuzzleRooms/PuzzleRooms.asset` to list them there.
 

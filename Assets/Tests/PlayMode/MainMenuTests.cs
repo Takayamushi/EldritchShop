@@ -23,9 +23,10 @@ namespace EldritchShop.Tests
         [UnitySetUp]
         public IEnumerator OpenMenu()
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/MainMenu.unity",
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Main.unity",
                 new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
+            Assert.That(SceneManager.sceneCount, Is.EqualTo(1), "The game started without a choice.");
             menu = Object.FindFirstObjectByType<PlaceholderMenu>();
             tester = Object.FindFirstObjectByType<PuzzleRoomTester>();
         }
@@ -39,7 +40,7 @@ namespace EldritchShop.Tests
             var flow = Object.FindFirstObjectByType<GameFlow>();
             Assert.That(flow.Cycle.Phase, Is.EqualTo(GamePhase.Exploration));
             Assert.That(flow.Cycle.DayNumber, Is.EqualTo(1));
-            Assert.That(Object.FindFirstObjectByType<MainMenu>(), Is.Null, "The menu is still there.");
+            Assert.That(menu.enabled, Is.False, "The menu is still there.");
         }
 
         [UnityTest]

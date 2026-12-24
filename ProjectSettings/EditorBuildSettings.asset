@@ -6,9 +6,6 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/MainMenu.unity
-    guid: c7b142f7441891fb4c520d75f4e338c8
-  - enabled: 1
     path: Assets/Scenes/Main.unity
     guid: 25a73f15de235652c97fb8c5a6fb0946
   - enabled: 1

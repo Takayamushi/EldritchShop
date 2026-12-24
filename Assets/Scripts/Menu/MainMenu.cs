@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace EldritchShop.Menu
 {
@@ -10,12 +9,13 @@ namespace EldritchShop.Menu
     {
         private const int NewGame = 0;
 
-        [SerializeField] private string gameScene = "Main";
         [SerializeField] private PlaceholderMenu menu;
         [SerializeField] private PuzzleRoomTester tester;
         [SerializeField] private PuzzleRoomList roomList;
-        [Tooltip("Draws the background, and is off while a room is played.")]
+        [Tooltip("Draws the background, and is off while the game or a room is played.")]
         [SerializeField] private GameObject view;
+        [Tooltip("Inactive in the scene. A new game starts when it is activated.")]
+        [SerializeField] private GameObject game;
 
         private bool isSelectingRoom;
         private int lastRoom;
@@ -78,16 +78,21 @@ namespace EldritchShop.Menu
 
         private void StartGame()
         {
-            menu.enabled = false;
-            SceneManager.LoadSceneAsync(gameScene);
+            Hide();
+            game.SetActive(true);
         }
 
         private void PlayRoom(int room)
         {
             lastRoom = room;
+            Hide();
+            tester.Play(roomList.Rooms[room]);
+        }
+
+        private void Hide()
+        {
             menu.enabled = false;
             view.SetActive(false);
-            tester.Play(roomList.Rooms[room]);
         }
     }
 }

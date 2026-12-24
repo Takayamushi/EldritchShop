@@ -11,6 +11,7 @@ namespace EldritchShop.Game
     /// <summary>
     /// Runs the day and night cycle from the Main scene, which stays loaded,
     /// and loads the dungeon or shop scene beside it to fit the phase.
+    /// A new game starts when this object is activated.
     /// </summary>
     public sealed class GameFlow : MonoBehaviour
     {

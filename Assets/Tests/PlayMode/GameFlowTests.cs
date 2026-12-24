@@ -20,6 +20,8 @@ namespace EldritchShop.Tests
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Main.unity",
                 new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            Object.FindFirstObjectByType<PlaceholderMenu>().Choose(0);
             flow = Object.FindFirstObjectByType<GameFlow>();
             yield return WaitForScene();
         }
