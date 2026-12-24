@@ -10,6 +10,12 @@ namespace EldritchShop.Shop
         /// <summary>The price was too much. It cost patience, and the customer may have raised the offer.</summary>
         Refused,
 
+        /// <summary>
+        /// The customer would have paid it, but never takes the first price. It costs patience like a price that is
+        /// too much.
+        /// </summary>
+        RefusedFirstPrice,
+
         /// <summary>The price was too much, and the customer has had enough.</summary>
         OutOfPatience
     }
@@ -20,14 +26,18 @@ namespace EldritchShop.Shop
     public sealed class Haggling
     {
         private readonly HagglingData data;
+        private readonly HagglingStyleValues style;
         private readonly float limitPercent;
+        private bool hasAsked;
 
+        /// <param name="customerStyle">How the customer haggles.</param>
         /// <param name="generosity">From 0 to 1: where the most the customer pays lies between the lowest and the highest limit.</param>
-        public Haggling(HagglingData data, float generosity)
+        public Haggling(HagglingData data, HagglingStyle customerStyle, float generosity)
         {
             this.data = data;
-            limitPercent = Mathf.Lerp(data.LowestLimitPercent, data.HighestLimitPercent, generosity);
-            Patience = data.Patience;
+            style = data.For(customerStyle);
+            limitPercent = Mathf.Lerp(style.LowestLimitPercent, style.HighestLimitPercent, generosity);
+            Patience = style.Patience;
         }
 
         /// <summary>The curio that is haggled over. Null until the first one.</summary>
@@ -41,7 +51,7 @@ namespace EldritchShop.Shop
 
         public int Patience { get; private set; }
 
-        public int MostPatience => data.Patience;
+        public int MostPatience => style.Patience;
 
         /// <summary>False when the customer already offers all that the player could ask for.</summary>
         public bool CanAsk => HighestAsk > Offer;
@@ -57,7 +67,7 @@ namespace EldritchShop.Shop
             Curio = curio;
             HighestAsk = curio.Price;
             // Nobody offers more than the price on the shelf.
-            Offer = Math.Min(curio.Price, HagglingData.PartOf(curio.Data.BasePrice, data.FirstOfferPercent));
+            Offer = Math.Min(curio.Price, HagglingData.PartOf(curio.Data.BasePrice, style.FirstOfferPercent));
         }
 
         public HagglingAnswer Ask(int price)
@@ -66,17 +76,21 @@ namespace EldritchShop.Shop
                 throw new InvalidOperationException("Nobody is haggling.");
             if (price <= Offer || price > HighestAsk)
                 throw new ArgumentOutOfRangeException(nameof(price));
-            if (price <= Limit)
+            bool isFair = price <= Limit;
+            bool isRefusedAsFirst = isFair && !hasAsked && style.RefusesFirstPrice;
+            hasAsked = true;
+            if (isFair && !isRefusedAsFirst)
                 return HagglingAnswer.Agreed;
 
-            bool isFarTooMuch = price * 100 > Curio.Data.BasePrice * data.FarTooMuchPercent;
+            bool isFarTooMuch = !isFair && price * 100 > Curio.Data.BasePrice * data.FarTooMuchPercent;
             Patience = Math.Max(0, Patience - (isFarTooMuch ? data.FarTooMuchCost : data.TooMuchCost));
             if (Patience == 0)
                 return HagglingAnswer.OutOfPatience;
 
             HighestAsk = price - 1;
-            Offer += Mathf.CeilToInt((Limit - Offer) * data.RaisePercent / 100f);
-            return HagglingAnswer.Refused;
+            // The new offer stays below the refused price, which a first price can do without being too much.
+            Offer = Math.Min(price - 1, Offer + Mathf.CeilToInt((Limit - Offer) * style.RaisePercent / 100f));
+            return isRefusedAsFirst ? HagglingAnswer.RefusedFirstPrice : HagglingAnswer.Refused;
         }
     }
 }

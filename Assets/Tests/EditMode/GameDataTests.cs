@@ -116,8 +116,8 @@ namespace EldritchShop.Tests
             Assert.That(customer.FindProblem(), Does.Contain("is empty"));
         }
 
-        [TestCase("lowestLimitPercent", 140, "above the highest limit", TestName = "ALowestLimitAboveTheHighestIsReported")]
-        [TestCase("firstOfferPercent", 110, "first offer is above", TestName = "AFirstOfferAboveTheLowestLimitIsReported")]
+        [TestCase("easy.lowestLimitPercent", 140, "above the highest limit", TestName = "ALowestLimitAboveTheHighestIsReported")]
+        [TestCase("medium.firstOfferPercent", 110, "first offer is above", TestName = "AFirstOfferAboveTheLowestLimitIsReported")]
         public void HagglingValuesThatContradictEachOtherAreReported(string property, int value, string problem)
         {
             HagglingData haggling = CreateHaggling();
@@ -136,7 +136,10 @@ namespace EldritchShop.Tests
 
             Assert.That(haggling.FindProblem(), Is.Empty);
             Assert.That(haggling.Summary,
-                Is.EqualTo("For a curio worth 20 coins, a customer first offers 15 and pays at most 20 to 26."));
+                Is.EqualTo("For a curio worth 20 coins:\n"
+                    + "Easy: offers 17 first and pays at most 22 to 26.\n"
+                    + "Medium: offers 13 first and pays at most 20 to 24.\n"
+                    + "Hard: offers 12 first and pays at most 20 to 22."));
         }
 
         [Test]
@@ -146,6 +149,7 @@ namespace EldritchShop.Tests
 
             Assert.That(customer.OfferLine(17), Does.Contain("17").And.Not.Contain("{"));
             Assert.That(customer.TooMuchLine(43, 17), Does.Contain("43").And.Contain("17").And.Not.Contain("{"));
+            Assert.That(customer.FirstPriceLine(43, 17), Does.Contain("17").And.Not.Contain("{"));
             Assert.That(customer.SoldLine(43), Does.Contain("43").And.Not.Contain("{"));
             Assert.That(customer.OutOfPatienceLine(43, 17), Does.Contain("43").And.Not.Contain("{"));
         }
