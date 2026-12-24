@@ -135,7 +135,7 @@ namespace EldritchShop.Dungeon
 
         private void ShowTurn()
         {
-            label.text = "Your turn: move the same way";
+            label.text = "Your turn: repeat it";
             for (int i = 0; i < slots.Count; i++)
             {
                 slots[i].color = TurnSlotColor;
