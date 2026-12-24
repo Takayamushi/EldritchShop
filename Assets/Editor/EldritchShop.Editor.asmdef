@@ -1,0 +1,9 @@
+{
+    "name": "EldritchShop.Editor",
+    "rootNamespace": "EldritchShop.EditorTools",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true
+}
