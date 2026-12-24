@@ -2,6 +2,12 @@
 
 A top-down 2D game made with Unity 6000.3.11f1 (working title *Curio Shop Dreamer*: run a curio shop by day, explore dream dungeons on the beat by night).
 
+## Playing
+
+Open `Assets/Scenes/Main.unity` and press Play. Main stays loaded and brings in the Dungeon or Shop scene to fit the time of day.
+
+To add a curio or a customer, use *Assets > Create > Eldritch Shop* in `Assets/Data`. No code is needed.
+
 ## Where things go
 
 | Path | Contents |
@@ -19,6 +25,7 @@ A top-down 2D game made with Unity 6000.3.11f1 (working title *Curio Shop Dreame
 | `Assets/Scenes/Dungeon` | Dungeon scenes |
 | `Assets/Scenes/Shop` | Shop scenes |
 | `Assets/Scenes/Test` | Test scenes |
+| `Assets/Scripts/Game` | Day and night cycle, scene loading |
 | `Assets/Scripts/Rhythm` | Rhythm scripts |
 | `Assets/Scripts/Dungeon` | Dungeon scripts |
 | `Assets/Scripts/Shop` | Shop scripts |
