@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using EldritchShop.Rhythm;
 using EldritchShop.Shop;
 using UnityEngine;
 
@@ -11,6 +12,7 @@ namespace EldritchShop.Dungeon
         [SerializeField] private DungeonMap map;
         [SerializeField] private PlayerMovement movement;
         [SerializeField] private PlayerHealth health;
+        [SerializeField] private BeatClock clock;
 
         private readonly List<CurioData> foundCurios = new List<CurioData>();
 
@@ -36,11 +38,12 @@ namespace EldritchShop.Dungeon
         /// <summary>Leaves out the curios that the player collected on an earlier night.</summary>
         public void RemoveCollected(Predicate<CurioData> isCollected) => map.RemoveCurios(isCollected);
 
-        /// <summary>The player can no longer move or get hurt.</summary>
+        /// <summary>The player can no longer move or get hurt, and the beat stops.</summary>
         public void Stop()
         {
             movement.enabled = false;
             health.enabled = false;
+            clock.Stop();
         }
 
         private void CheckTile(MoveAttempt attempt)

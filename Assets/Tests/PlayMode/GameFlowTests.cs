@@ -2,6 +2,7 @@
 using System.Collections;
 using EldritchShop.Dungeon;
 using EldritchShop.Game;
+using EldritchShop.Rhythm;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -10,7 +11,7 @@ using UnityEngine.TestTools;
 
 namespace EldritchShop.Tests
 {
-    public sealed class GameFlowTests
+    public sealed class GameFlowTests : SilentTests
     {
         private GameFlow flow;
 
@@ -27,9 +28,11 @@ namespace EldritchShop.Tests
         public IEnumerator TheGameRunsFromTheFirstNightIntoTheSecond()
         {
             AssertIn(GamePhase.Exploration, "Dungeon", 1);
+            AssertBeatIsRunning(true);
 
             yield return Advance();
             AssertIn(GamePhase.RewardOverview, "Dungeon", 1);
+            AssertBeatIsRunning(false);
 
             yield return Advance();
             AssertIn(GamePhase.Preparation, "Shop", 1);
@@ -52,6 +55,7 @@ namespace EldritchShop.Tests
 
             yield return Advance();
             AssertIn(GamePhase.Exploration, "Dungeon", 2);
+            AssertBeatIsRunning(true);
         }
 
         [UnityTest]
@@ -65,6 +69,7 @@ namespace EldritchShop.Tests
             yield return walker.WaitForBeats(9);
             AssertIn(GamePhase.RewardOverview, "Dungeon", 1);
             Assert.That(walker.Player.enabled, Is.False, "The player can still move.");
+            AssertBeatIsRunning(false);
 
             yield return Advance();
             AssertIn(GamePhase.Preparation, "Shop", 1);
@@ -129,6 +134,9 @@ namespace EldritchShop.Tests
             }
             while (flow.IsLoading);
         }
+
+        private static void AssertBeatIsRunning(bool isRunning) =>
+            Assert.That(Object.FindFirstObjectByType<BeatClock>().IsRunning, Is.EqualTo(isRunning));
 
         private void AssertIn(GamePhase phase, string scene, int dayNumber)
         {

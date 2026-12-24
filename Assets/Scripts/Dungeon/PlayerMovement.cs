@@ -9,7 +9,7 @@ namespace EldritchShop.Dungeon
     {
         Moved,
 
-        /// <summary>On the beat, but a wall is in the way.</summary>
+        /// <summary>On the beat, but a wall or a shut door is in the way.</summary>
         Blocked,
 
         OffBeat,
@@ -125,7 +125,7 @@ namespace EldritchShop.Dungeon
 
             lastUsedBeat = judgement.Beat;
             Vector2Int target = map.Layout.Step(Cell, direction);
-            if (!map.Layout.IsWalkable(target))
+            if (!map.CanMove(Cell, target))
                 return MoveResult.Blocked;
 
             Cell = target;

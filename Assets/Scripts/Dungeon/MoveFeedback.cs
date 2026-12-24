@@ -11,7 +11,6 @@ namespace EldritchShop.Dungeon
     {
         private const float BodySize = 0.7f;
         private const float AnimationSeconds = 0.2f;
-        private const int SampleRate = 44100;
 
         private static readonly Color BodyColor = new Color(1f, 0.9f, 0.72f);
         private static readonly Color MovedColor = new Color(0.4f, 1f, 0.5f);
@@ -107,34 +106,17 @@ namespace EldritchShop.Dungeon
         }
 
         // A soft rising tone.
-        private static AudioClip CreateMovedSound() => CreateSound("Move blip", 0.08f, time =>
+        private static AudioClip CreateMovedSound() => PlaceholderSound.Create("Move blip", 0.08f, time =>
             Math.Sin(2 * Math.PI * (600 + 2000 * time) * time) * Math.Exp(-time * 40) * 0.6);
 
         // A low tone that drops and dies quickly.
-        private static AudioClip CreateBlockedSound() => CreateSound("Move thud", 0.12f, time =>
+        private static AudioClip CreateBlockedSound() => PlaceholderSound.Create("Move thud", 0.12f, time =>
             Math.Sin(2 * Math.PI * (130 - 300 * time) * time) * Math.Exp(-time * 30));
 
         // Two close sawtooth waves, which beat against each other.
-        private static AudioClip CreateMissedSound() => CreateSound("Move buzz", 0.18f, time =>
+        private static AudioClip CreateMissedSound() => PlaceholderSound.Create("Move buzz", 0.18f, time =>
             (Saw(95 * time) + Saw(101 * time)) * 0.3);
 
         private static double Saw(double cycles) => 2 * (cycles - Math.Floor(cycles + 0.5));
-
-        private static AudioClip CreateSound(string clipName, float length, Func<double, double> wave)
-        {
-            var samples = new float[(int)(SampleRate * length)];
-            for (int i = 0; i < samples.Length; i++)
-            {
-                double time = (double)i / SampleRate;
-
-                // Short fades at both ends prevent clicks.
-                double fade = Math.Min(1.0, Math.Min(time, length - time) / 0.005);
-                samples[i] = (float)(wave(time) * fade);
-            }
-
-            AudioClip clip = AudioClip.Create(clipName, samples.Length, 1, SampleRate, false);
-            clip.SetData(samples, 0);
-            return clip;
-        }
     }
 }
