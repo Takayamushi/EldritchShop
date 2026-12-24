@@ -36,7 +36,7 @@ namespace EldritchShop.Game
             selection.Chosen += Choose;
             curioPanel.Closed += PutCurioBack;
 
-            shop.ShowCurios(flow.Storage.Shelved, flow.Storage.Unshelved);
+            shop.ShowCurios(flow.Storage.Shelves, flow.Storage.Unshelved);
             selection.enabled = true;
             selection.Use(shop.Spots, shop.Counter);
         }
@@ -97,14 +97,14 @@ namespace EldritchShop.Game
         private void LookAt(CurioItem curio)
         {
             StopSelecting();
-            curioPanel.Open(curio, flow.Identification, flow.Cycle.Phase == GamePhase.Preparation);
+            curioPanel.Open(curio, flow.Storage, flow.Identification, flow.Cycle.Phase == GamePhase.Preparation);
         }
 
         private void PutCurioBack()
         {
-            // It looks different once it is identified.
+            // It looks different once it is identified, and may stand somewhere else.
             CurioItem curio = selection.Current.Curio;
-            shop.ShowCurios(flow.Storage.Shelved, flow.Storage.Unshelved);
+            shop.ShowCurios(flow.Storage.Shelves, flow.Storage.Unshelved);
             selection.enabled = true;
             selection.Use(shop.Spots, shop.Spots.First(spot => spot.Curio == curio));
         }
@@ -130,13 +130,17 @@ namespace EldritchShop.Game
             switch (spot.Kind)
             {
                 case ShopSpotKind.Curio:
-                    return spot.Curio.DisplayName;
+                    return CurioText(spot.Curio);
                 case ShopSpotKind.Counter:
                     return CounterText();
                 default:
                     return "Blow out the lamp and go to sleep";
             }
         }
+
+        private string CurioText(CurioItem curio) => flow.Storage.IsShelved(curio)
+            ? $"{curio.DisplayName}\nFor sale for {curio.Price} coins"
+            : curio.DisplayName;
 
         private string CounterText()
         {

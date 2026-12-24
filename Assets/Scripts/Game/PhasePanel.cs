@@ -19,12 +19,14 @@ namespace EldritchShop.Game
         {
             flow.Cycle.PhaseChanged += Describe;
             flow.Wallet.Changed += DescribeCurrentPhase;
+            flow.Storage.Changed += DescribeCurrentPhase;
         }
 
         private void OnDisable()
         {
             flow.Cycle.PhaseChanged -= Describe;
             flow.Wallet.Changed -= DescribeCurrentPhase;
+            flow.Storage.Changed -= DescribeCurrentPhase;
         }
 
         private void Start() => DescribeCurrentPhase();
@@ -60,8 +62,8 @@ namespace EldritchShop.Game
                     return "reward overview";
                 case GamePhase.Preparation:
                     return "preparing the shop\n"
-                        + $"Curios on the shelves: {flow.Storage.Shelved.Count}, on the counter: {flow.Storage.Unshelved.Count}\n"
-                        + "Choose a curio to look at it closely";
+                        + $"For sale on the shelves: {flow.Storage.Shelved.Count}, on the counter: {flow.Storage.Unshelved.Count}\n"
+                        + "Choose a curio to identify it, price it or put it up for sale";
                 case GamePhase.OpenShop:
                     return "the shop is open, time is running";
                 case GamePhase.CustomerInteraction:
