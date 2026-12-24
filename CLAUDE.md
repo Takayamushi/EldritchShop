@@ -48,4 +48,5 @@ Paths below are under `Assets/Scripts` unless they say otherwise.
 ## Tests (`Assets/Tests`)
 - `EditMode/` tests rules without scenes, `PlayMode/` plays the game. Files are named `<Subject>Tests.cs`; search for the class under test.
 - `PlayMode/DungeonWalker`: helper that plays the dungeon. Play mode test classes derive from `SilentTests` (muted).
+- `PlayMode/PlaythroughVideo` + `VideoRecorder`: records a day and a night to mp4, only when asked (see `README.md`).
 - Every test has a `[Category]`; `README.md` says which to run for a change.

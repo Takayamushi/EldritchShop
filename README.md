@@ -50,6 +50,14 @@ Changed values in `Assets/Data` also need GameData. New tests also need EditorTo
 
 To run everything, type `/run-all-tests` to Claude, which reports the results.
 
+## Recording a video
+
+`PlaythroughVideo.RecordOneDayAndNight` plays one day and one night and writes them to `Recordings/playthrough.mp4`, which Git ignores. It runs only when asked for by name, takes a few minutes, and needs a visible Game view, so leave out `-batchmode` and do not click into the window:
+
+```
+Unity.exe -projectPath . -runTests -testPlatform PlayMode -testFilter EldritchShop.Tests.PlaythroughVideo.RecordOneDayAndNight -testResults results.xml
+```
+
 ## Where things go
 
 | Path | Contents |
