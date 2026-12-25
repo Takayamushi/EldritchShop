@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using EldritchShop.Game;
@@ -6,11 +7,23 @@ using UnityEngine.SceneManagement;
 
 namespace EldritchShop.Menu
 {
-    /// <summary>The first screen: starts a new game, or one of the testers.</summary>
+    /// <summary>The first screen: continues the saved game, starts a new one, or one of the testers.</summary>
     public sealed class MainMenu : MonoBehaviour
     {
-        private const int NewGame = 0;
-        private const int RoomTester = 1;
+        private const string ContinueLabel = "Continue";
+        private const string NewGameLabel = "New Game";
+        private const string RoomTesterLabel = "Puzzle Room Tester";
+        private const string DayTesterLabel = "Day Tester";
+
+        private const int KeepGame = 0;
+        private const int StartOver = 1;
+
+        private enum Page
+        {
+            Title,
+            Rooms,
+            StartOver
+        }
 
         [SerializeField] private PlaceholderMenu menu;
         [SerializeField] private PuzzleRoomTester tester;
@@ -21,8 +34,10 @@ namespace EldritchShop.Menu
         [SerializeField] private GameObject game;
         [SerializeField] private DayTestData dayTest;
 
-        private bool isSelectingRoom;
+        private readonly List<string> titleOptions = new List<string>();
+        private Page page;
         private int lastRoom;
+        private SavedGame saved;
 
         private void OnEnable()
         {
@@ -38,17 +53,35 @@ namespace EldritchShop.Menu
             tester.Finished -= ShowRooms;
         }
 
-        private void Start() => ShowTitle(NewGame);
+        private void Start() => ShowTitle();
 
-        private void ShowTitle(int selected)
+        /// <param name="selected">The option to select, by its name. The first one if left out.</param>
+        private void ShowTitle(string selected = null)
         {
-            isSelectingRoom = false;
-            menu.Show("Curio Shop Dreamer", new[] { "New Game", "Puzzle Room Tester", "Day Tester" }, selected);
+            page = Page.Title;
+            saved = game.GetComponent<GameFlow>().ReadSave();
+
+            titleOptions.Clear();
+            if (saved != null)
+                titleOptions.Add(ContinueLabel);
+            titleOptions.AddRange(new[] { NewGameLabel, RoomTesterLabel, DayTesterLabel });
+
+            IEnumerable<string> labels = titleOptions.Select(option => option == ContinueLabel
+                ? $"{ContinueLabel} (day {saved.day}, {saved.coins} coins)"
+                : option);
+            menu.Show("Curio Shop Dreamer", labels, Math.Max(0, titleOptions.IndexOf(selected)));
+        }
+
+        private void AskToStartOver()
+        {
+            page = Page.StartOver;
+            menu.Show("Start over?", new[] { "Keep my game", "Start a new game" }, KeepGame,
+                $"Your saved game from day {saved.day} will be erased.");
         }
 
         private void ShowRooms()
         {
-            isSelectingRoom = true;
+            page = Page.Rooms;
             view.SetActive(true);
 
             IEnumerable<string> names = roomList.Rooms.Select(room => room.DisplayName);
@@ -57,29 +90,57 @@ namespace EldritchShop.Menu
 
         private void Choose(int option)
         {
-            if (!isSelectingRoom)
+            switch (page)
             {
-                if (option == NewGame)
+                case Page.Title:
+                    ChooseFromTitle(titleOptions[option]);
+                    break;
+                case Page.StartOver when option == StartOver:
                     StartGame();
-                else if (option == RoomTester)
+                    break;
+                case Page.Rooms when option < roomList.Rooms.Count:
+                    PlayRoom(option);
+                    break;
+                default:
+                    Cancel();
+                    break;
+            }
+        }
+
+        private void ChooseFromTitle(string option)
+        {
+            switch (option)
+            {
+                case ContinueLabel:
+                    ContinueGame();
+                    break;
+                case NewGameLabel when saved != null:
+                    AskToStartOver();
+                    break;
+                case NewGameLabel:
+                    StartGame();
+                    break;
+                case RoomTesterLabel:
                     ShowRooms();
-                else
+                    break;
+                default:
                     TestDay();
-            }
-            else if (option < roomList.Rooms.Count)
-            {
-                PlayRoom(option);
-            }
-            else
-            {
-                Cancel();
+                    break;
             }
         }
 
         private void Cancel()
         {
-            if (isSelectingRoom)
-                ShowTitle(RoomTester);
+            if (page == Page.Rooms)
+                ShowTitle(RoomTesterLabel);
+            else if (page == Page.StartOver)
+                ShowTitle(NewGameLabel);
+        }
+
+        private void ContinueGame()
+        {
+            StartGame();
+            game.GetComponent<GameFlow>().Continue(saved);
         }
 
         private void StartGame()

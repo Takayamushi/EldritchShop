@@ -30,6 +30,10 @@ namespace EldritchShop
         [Header("Between the shop and the bedroom")]
         [SerializeField, Min(0.01f)] private float screenFadeSeconds = 0.6f;
 
+        [Header("Saving")]
+        [Tooltip("How long the note that the game was saved stays.")]
+        [SerializeField, Min(0f)] private float savedNoteSeconds = 2.5f;
+
         public Color FloorColor => floorColor;
         public Color FloorAlternateColor => floorAlternateColor;
         public Color WallColor => wallColor;
@@ -45,5 +49,6 @@ namespace EldritchShop
         public float CombatVolume => combatVolume;
         public float PuzzleVolume => puzzleVolume;
         public float ScreenFadeSeconds => screenFadeSeconds;
+        public float SavedNoteSeconds => savedNoteSeconds;
     }
 }

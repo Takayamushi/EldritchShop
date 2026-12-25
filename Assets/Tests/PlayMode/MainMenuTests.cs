@@ -47,6 +47,46 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        public IEnumerator ASavedGameCanBeContinued()
+        {
+            yield return SaveAGameAndReturnToTheTitle();
+            Assert.That(menu.Options[0], Does.StartWith("Continue (day 1, "));
+            Assert.That(menu.Selected, Is.Zero);
+
+            menu.Choose(0);
+            var flow = Object.FindFirstObjectByType<GameFlow>();
+            yield return WaitUntil(() => !flow.IsLoading && SceneManager.GetActiveScene().name == "Shop");
+            Assert.That(flow.Wallet.Coins, Is.EqualTo(flow.ReadSave().coins));
+        }
+
+        [UnityTest]
+        public IEnumerator ANewGameAsksBeforeItErasesTheSavedOne()
+        {
+            yield return SaveAGameAndReturnToTheTitle();
+            string[] title = menu.Options.ToArray();
+
+            menu.Choose(1);
+            Assert.That(menu.Options, Is.EqualTo(new[] { "Keep my game", "Start a new game" }));
+            Assert.That(menu.Selected, Is.Zero, "Keeping the game is selected.");
+            menu.Choose(0);
+            Assert.That(menu.Options, Is.EqualTo(title));
+            Assert.That(menu.Selected, Is.EqualTo(1));
+
+            menu.Choose(1);
+            menu.Choose(1);
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Shop");
+            Assert.That(Object.FindFirstObjectByType<GameFlow>().Cycle.DayNumber, Is.EqualTo(1));
+        }
+
+        /// <summary>Starts a new game, which saves its first morning, and opens the game again.</summary>
+        private IEnumerator SaveAGameAndReturnToTheTitle()
+        {
+            menu.Choose(NewGame);
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Shop");
+            yield return OpenMenu();
+        }
+
+        [UnityTest]
         public IEnumerator EachRoomCanBeLeftToReturnToTheSelector()
         {
             menu.Choose(RoomTester);

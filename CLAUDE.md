@@ -15,7 +15,7 @@ Paths below are under `Assets/Scripts` unless they say otherwise.
 - `ShopDay`: the shop scene from morning to the bedroom, with offering and haggling; `ShopDayData`: its customers, hours and texts
 - `ShopHours`: time of day, halts when a customer arrives; `DayBar`: shows the time left
 - `DaySales`, `DaySummary`: what was sold; `RewardOverview`: finds, after the night
-- Saving, as each day and night begins: `SavedGame` (what is kept), `SaveFile` (the file), `CurioCatalog` (curio ids, asset in `Assets/Save`)
+- Saving, as each day and night begins: `SavedGame` (what is kept), `SaveFile` (the file), `CurioCatalog` (curio ids, asset in `Assets/Save`), `SavedNote`
 - `PhasePanel`: placeholder phase name and night key
 
 ## Shop (`Shop/`)

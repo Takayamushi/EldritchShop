@@ -27,3 +27,4 @@ MonoBehaviour:
   combatVolume: 0.5
   puzzleVolume: 0.4
   screenFadeSeconds: 0.6
+  savedNoteSeconds: 2.5

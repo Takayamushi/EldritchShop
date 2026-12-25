@@ -180,6 +180,17 @@ namespace EldritchShop.Tests
         }
 
         [UnityTest]
+        public IEnumerator ANoteSaysForAMomentThatTheGameWasSaved()
+        {
+            var note = Object.FindFirstObjectByType<SavedNote>();
+            var look = AssetDatabase.LoadAssetAtPath<LookAndSoundData>("Assets/Data/Settings/LookAndSound.asset");
+            Assert.That(note.IsShown, Is.True, "The first morning is saved.");
+
+            yield return new WaitForSecondsRealtime(look.SavedNoteSeconds + 0.1f);
+            Assert.That(note.IsShown, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator AContinuedDayHasTheCoinsAndCuriosOfItsMorning()
         {
             yield return StartTheNight();
@@ -228,7 +239,6 @@ namespace EldritchShop.Tests
             yield return null;
             Object.FindFirstObjectByType<PlaceholderMenu>().Choose(0);
             flow = Object.FindFirstObjectByType<GameFlow>();
-            flow.Continue(flow.ReadSave());
             yield return WaitForScene();
         }
 
