@@ -11,6 +11,15 @@ namespace EldritchShop.Shop
 
         public bool CanPay(int amount) => amount <= Coins;
 
+        /// <summary>Takes up the coins of a saved game.</summary>
+        public void Restore(int coins)
+        {
+            if (coins < 0)
+                throw new ArgumentOutOfRangeException(nameof(coins));
+            Coins = coins;
+            Changed?.Invoke();
+        }
+
         public void Earn(int amount)
         {
             if (amount < 0)

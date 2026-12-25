@@ -163,6 +163,85 @@ namespace EldritchShop.Tests
             Assert.That(flow.Storage.Curios.Count, Is.EqualTo(Money.StartingCurios.Count + 1));
         }
 
+        [UnityTest]
+        public IEnumerator TheGameIsSavedAsEachDayAndNightBegins()
+        {
+            Assert.That(flow.ReadSave().day, Is.EqualTo(1));
+            Assert.That(flow.ReadSave().isNight, Is.False);
+
+            yield return StartTheNight();
+            Assert.That(flow.ReadSave().day, Is.EqualTo(1));
+            Assert.That(flow.ReadSave().isNight, Is.True);
+
+            yield return Advance();
+            yield return Advance();
+            Assert.That(flow.ReadSave().day, Is.EqualTo(2));
+            Assert.That(flow.ReadSave().isNight, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator ANoteSaysForAMomentThatTheGameWasSaved()
+        {
+            var note = Object.FindFirstObjectByType<SavedNote>();
+            var look = AssetDatabase.LoadAssetAtPath<LookAndSoundData>("Assets/Data/Settings/LookAndSound.asset");
+            Assert.That(note.IsShown, Is.True, "The first morning is saved.");
+
+            yield return new WaitForSecondsRealtime(look.SavedNoteSeconds + 0.1f);
+            Assert.That(note.IsShown, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator AContinuedDayHasTheCoinsAndCuriosOfItsMorning()
+        {
+            yield return StartTheNight();
+            var walker = new DungeonWalker();
+            yield return walker.SpeedUp();
+            yield return walker.WalkTo(walker.Layout.CurioSpots[2]);
+            yield return Advance();
+            flow.Wallet.Earn(30);
+            yield return Advance();
+            int coins = flow.Wallet.Coins;
+            CurioData[] curios = flow.Storage.Curios.Select(curio => curio.Data).ToArray();
+
+            yield return Reopen();
+
+            AssertIn(GamePhase.Preparation, "Shop", 2);
+            Assert.That(flow.Wallet.Coins, Is.EqualTo(coins));
+            Assert.That(flow.Storage.Curios.Select(curio => curio.Data), Is.EqualTo(curios));
+            Assert.That(flow.Storage.Shelved.Count, Is.EqualTo(Money.StartingCurios.Count));
+        }
+
+        [UnityTest]
+        public IEnumerator AContinuedNightStartsOverWithoutTheCuriosAlreadyCollected()
+        {
+            yield return StartTheNight();
+            var walker = new DungeonWalker();
+            yield return walker.SpeedUp();
+            yield return walker.WalkTo(walker.Layout.CurioSpots[2]);
+            do
+                yield return Advance();
+            while (flow.Cycle.Phase != GamePhase.Exploration);
+
+            yield return Reopen();
+            yield return null;
+
+            AssertIn(GamePhase.Exploration, "Dungeon", 2);
+            AssertBeatIsRunning(true);
+            Assert.That(Object.FindObjectsByType<CurioPickup>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length,
+                Is.EqualTo(walker.Layout.CurioSpots.Count - 1));
+        }
+
+        /// <summary>Closes the game and continues the saved one.</summary>
+        private IEnumerator Reopen()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Main.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            Object.FindFirstObjectByType<PlaceholderMenu>().Choose(0);
+            flow = Object.FindFirstObjectByType<GameFlow>();
+            yield return WaitForScene();
+        }
+
         private static MoneyData Money =>
             AssetDatabase.LoadAssetAtPath<MoneyData>("Assets/Data/Settings/Money.asset");
 

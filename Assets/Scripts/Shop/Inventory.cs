@@ -30,6 +30,27 @@ namespace EldritchShop.Shop
 
         public bool HasEmptyShelf => shelves.Contains(null);
 
+        /// <summary>Every curio that the player has ever owned.</summary>
+        public IReadOnlyCollection<CurioData> Collected => collected;
+
+        /// <summary>The number of its shelf, counted from 0, or -1 for a curio that is not on one.</summary>
+        public int ShelfOf(CurioItem curio) => curio == null ? -1 : Array.IndexOf(shelves, curio);
+
+        /// <summary>Replaces everything with what a saved game holds.</summary>
+        /// <param name="savedShelves">One per shelf, null for an empty one.</param>
+        public void Restore(IEnumerable<CurioItem> savedCurios, IReadOnlyList<CurioItem> savedShelves,
+            IEnumerable<CurioData> savedCollected)
+        {
+            curios.Clear();
+            curios.AddRange(savedCurios);
+            for (int i = 0; i < ShelfCount; i++)
+                shelves[i] = savedShelves[i];
+            collected.Clear();
+            collected.UnionWith(savedCollected);
+            collected.UnionWith(curios.Select(curio => curio.Data));
+            Changed?.Invoke();
+        }
+
         public void Add(CurioItem curio)
         {
             curios.Add(curio);

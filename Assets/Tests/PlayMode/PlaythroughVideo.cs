@@ -44,6 +44,11 @@ namespace EldritchShop.Tests
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             Application.runInBackground = true;
             keyboard = InputSystem.AddDevice<Keyboard>();
+            // A new game, whatever the player has saved.
+            EldritchShop.Game.SaveFile.FolderOverride =
+                System.IO.Path.Combine(Application.temporaryCachePath, "video-save");
+            System.IO.Directory.CreateDirectory(EldritchShop.Game.SaveFile.FolderOverride);
+            System.IO.File.Delete(EldritchShop.Game.SaveFile.FilePath);
 
             EditorApplication.ExecuteMenuItem("Window/General/Game");
             PlayModeWindow.SetCustomRenderingResolution(Width, Height, "Playthrough video");
@@ -64,6 +69,7 @@ namespace EldritchShop.Tests
             InputSystem.settings.backgroundBehavior = backgroundBehavior;
             InputSystem.settings.editorInputBehaviorInPlayMode = editorInputBehavior;
             Application.runInBackground = runInBackground;
+            EldritchShop.Game.SaveFile.FolderOverride = null;
         }
 
         [UnityTest]
