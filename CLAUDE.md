@@ -44,7 +44,10 @@ Paths below are under `Assets/Scripts` unless they say otherwise.
 
 ## Editor tools (`Assets/Editor`)
 - Game Data window: `GameDataWindow`, `GameDataPage` (its pages), `MapDraft` (undo for map text)
-- Toolbar pull request widget: `PullRequestToolbar`, `GitCheckout`, `PullRequest`
+
+## PR viewer (`Assets/Tools/PRViewer`)
+- Toolbar pull request widget: `PullRequestToolbar`, `GitCheckout`, `PullRequest`; its test is in `Tests/`
+- `.asmref` files keep the code in the editor assembly and the test in the Edit mode tests.
 
 ## Tests (`Assets/Tests`)
 - `EditMode/` tests rules without scenes, `PlayMode/` plays the game. Files are named `<Subject>Tests.cs`; search for the class under test.
