@@ -85,6 +85,7 @@ Unity.exe -projectPath . -runTests -testPlatform PlayMode -testFilter EldritchSh
 | `Assets/Scripts/Dungeon` | Dungeon scripts |
 | `Assets/Scripts/Shop` | Shop scripts |
 | `Assets/Editor` | Tools for the Unity editor, not part of the game |
+| `Assets/Tools` | Editor tools that keep all their files, tests included, in a folder of their own |
 | `Assets/Tests` | Tests |
 
 Images, audio, video, models and fonts are stored in Git LFS through `.gitattributes`, so run `git lfs install` once after cloning.
