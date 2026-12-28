@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace EldritchShop.Tests
 {
-    /// <summary>The rules of haggling, with the default values and a curio worth 20 coins that is for sale at 30.</summary>
+    /// <summary>The rules of haggling, with plain values of its own and a curio worth 20 coins that is for sale at 30.</summary>
     [Category("Customers")]
     public sealed class HagglingTests
     {
@@ -21,6 +21,8 @@ namespace EldritchShop.Tests
         {
             data = ScriptableObject.CreateInstance<HagglingData>();
             created.Add(data);
+            // The same for every test, whatever the styles are set to in the game.
+            SetStyle("easy", 75, 100, 130, 33, 4, false);
         }
 
         [TearDown]
@@ -85,7 +87,7 @@ namespace EldritchShop.Tests
         [Test]
         public void TheOfferStaysWithinWhatTheCustomerPaysAtMost()
         {
-            Set(data, "patience", 6);
+            Set(data, "easy.patience", 6);
             Haggling haggling = Begin(CreateCurio(30));
 
             while (haggling.Patience > 0 && haggling.CanAsk)
@@ -100,7 +102,7 @@ namespace EldritchShop.Tests
         [Test]
         public void TheOfferStaysWithinThePriceOnTheShelf()
         {
-            Set(data, "raisePercent", 100);
+            Set(data, "easy.raisePercent", 100);
             CurioItem curio = CreateCurio(25);
             Haggling haggling = Begin(curio);
 
@@ -163,11 +165,61 @@ namespace EldritchShop.Tests
         [TestCase(1f, 26, TestName = "TheMostGenerousCustomerPaysTheHighestLimit")]
         public void GenerosityDecidesWhatACustomerPaysAtMost(float generosity, int limit)
         {
-            var haggling = new Haggling(data, generosity);
+            var haggling = new Haggling(data, HagglingStyle.Easy, generosity);
             haggling.Begin(CreateCurio(30));
 
             Assert.That(haggling.Ask(limit), Is.EqualTo(HagglingAnswer.Agreed));
             Assert.That(haggling.Ask(limit + 1), Is.EqualTo(HagglingAnswer.Refused));
+        }
+
+        [Test]
+        public void EachStyleHasItsOwnOfferAndPatience()
+        {
+            SetStyle("medium", 60, 100, 120, 25, 3, true);
+            var haggling = new Haggling(data, HagglingStyle.Medium, Generosity);
+            haggling.Begin(CreateCurio(30));
+
+            Assert.That(haggling.Offer, Is.EqualTo(12));
+            Assert.That(haggling.Patience, Is.EqualTo(3));
+            Assert.That(haggling.MostPatience, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void AFairFirstPriceIsRefusedByAStyleThatWantsToWin()
+        {
+            Haggling haggling = BeginWithAWinner(CreateCurio(30));
+
+            Assert.That(haggling.Ask(22), Is.EqualTo(HagglingAnswer.RefusedFirstPrice));
+            Assert.That(haggling.Patience, Is.EqualTo(haggling.MostPatience - 1));
+            Assert.That(haggling.HighestAsk, Is.EqualTo(21));
+            Assert.That(haggling.Offer, Is.GreaterThan(15).And.LessThan(22));
+
+            Assert.That(haggling.Ask(21), Is.EqualTo(HagglingAnswer.Agreed));
+        }
+
+        [Test]
+        public void OnlyTheFirstPriceOfAVisitIsRefusedForBeingFirst()
+        {
+            Haggling haggling = BeginWithAWinner(CreateCurio(30));
+
+            // Too much is refused as ever, and counts as the first price.
+            Assert.That(haggling.Ask(30), Is.EqualTo(HagglingAnswer.Refused));
+            Assert.That(haggling.Ask(22), Is.EqualTo(HagglingAnswer.Agreed));
+
+            haggling.Begin(CreateCurio(30));
+            Assert.That(haggling.Ask(22), Is.EqualTo(HagglingAnswer.Agreed));
+        }
+
+        [Test]
+        public void TheOfferStaysBelowARefusedFirstPrice()
+        {
+            Haggling haggling = BeginWithAWinner(CreateCurio(30));
+            int offer = haggling.Offer;
+
+            Assert.That(haggling.Ask(offer + 1), Is.EqualTo(HagglingAnswer.RefusedFirstPrice));
+
+            Assert.That(haggling.Offer, Is.EqualTo(offer));
+            Assert.That(haggling.CanAsk, Is.False);
         }
 
         [Test]
@@ -190,9 +242,31 @@ namespace EldritchShop.Tests
 
         private Haggling Begin(CurioItem curio)
         {
-            var haggling = new Haggling(data, Generosity);
+            var haggling = new Haggling(data, HagglingStyle.Easy, Generosity);
             haggling.Begin(curio);
             return haggling;
+        }
+
+        /// <summary>Like <see cref="Begin"/>, with a customer who never takes the first price.</summary>
+        private Haggling BeginWithAWinner(CurioItem curio)
+        {
+            SetStyle("medium", 75, 100, 130, 33, 4, true);
+            var haggling = new Haggling(data, HagglingStyle.Medium, Generosity);
+            haggling.Begin(curio);
+            return haggling;
+        }
+
+        private void SetStyle(string style, int firstOffer, int lowest, int highest, int raise, int patience,
+            bool refusesFirstPrice)
+        {
+            Set(data, style + ".firstOfferPercent", firstOffer);
+            Set(data, style + ".lowestLimitPercent", lowest);
+            Set(data, style + ".highestLimitPercent", highest);
+            Set(data, style + ".raisePercent", raise);
+            Set(data, style + ".patience", patience);
+            var serialized = new SerializedObject(data);
+            serialized.FindProperty(style + ".refusesFirstPrice").boolValue = refusesFirstPrice;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>A curio worth 20 coins with this price on the shelf.</summary>

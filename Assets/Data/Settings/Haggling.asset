@@ -12,11 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f3b447b1e83d41af90a62bd58f232540, type: 3}
   m_Name: Haggling
   m_EditorClassIdentifier: 
-  firstOfferPercent: 75
-  lowestLimitPercent: 100
-  highestLimitPercent: 130
-  raisePercent: 33
-  patience: 4
+  easy:
+    firstOfferPercent: 85
+    lowestLimitPercent: 110
+    highestLimitPercent: 130
+    raisePercent: 50
+    patience: 5
+    refusesFirstPrice: 0
+  medium:
+    firstOfferPercent: 65
+    lowestLimitPercent: 100
+    highestLimitPercent: 120
+    raisePercent: 25
+    patience: 3
+    refusesFirstPrice: 1
+  hard:
+    firstOfferPercent: 60
+    lowestLimitPercent: 100
+    highestLimitPercent: 110
+    raisePercent: 20
+    patience: 2
+    refusesFirstPrice: 1
   farTooMuchPercent: 150
   tooMuchCost: 1
   farTooMuchCost: 2

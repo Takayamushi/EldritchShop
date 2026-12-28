@@ -1196,6 +1196,39 @@ namespace EldritchShop.Tests
 
         [UnityTest]
         [Category("Customers")]
+        public IEnumerator TheSecondCustomerIsHarderThanTheFirstAndRefusesTheFirstPrice()
+        {
+            EnterShop();
+            yield return MeetTheFirstCustomerAndLookAround();
+            Offer(StartingCurio(true));
+            int firstPatience = flow.Haggling.MostPatience;
+            conversation.Choose(PutItBack);
+            flow.Advance();
+            flow.Advance();
+            yield return WaitForTheCustomer();
+            HearTheCustomerOut();
+            conversation.Choose(LookAround);
+            CurioItem curio = StartingCurio(true);
+            Offer(curio);
+            Haggling haggling = flow.Haggling;
+            Assert.That(haggling.MostPatience, Is.LessThan(firstPatience));
+            int coins = flow.Wallet.Coins;
+
+            // One coin less than the shelf price leaves the offer room to rise below it.
+            conversation.Adjust(-1);
+            int asked = conversation.Price;
+            conversation.Choose(AskForMore);
+
+            Assert.That(conversation.Patience, Is.EqualTo(haggling.MostPatience - 1));
+            Assert.That(flow.Wallet.Coins, Is.EqualTo(coins));
+            // The price may be fair or too much, depending on how generous this visit is.
+            Assert.That(conversation.Text,
+                Is.EqualTo(flow.CurrentCustomer.FirstPriceLine(asked, haggling.Offer))
+                    .Or.EqualTo(flow.CurrentCustomer.TooMuchLine(asked, haggling.Offer)));
+        }
+
+        [UnityTest]
+        [Category("Customers")]
         public IEnumerator ACurioPutBackIsNotSold()
         {
             EnterShop();
